@@ -54,6 +54,7 @@ V2 = {
     "neutral_keep": 0.6,       # the room's bright neutrals keep at least this much of their cast (warm walls stay warm)
     # light (linear, spatial)
     "bg_stops": -0.5, "bg_sat": 0.85, "bg_blur": 0.0, "bg_feather": 0.035,   # needs a matte; feather: sigma / frame height
+    "bg_warm": 0.0,            # stops of warmth for the room only (R up, B down, through the same person field)
     "key": 0.12, "fall": 0.08,  # stops of soft key on the face's camera-left side / falloff on the far cheek
     "vignette": -0.3,          # stops at the corners, elliptical, centred on the face
     "halation": 0.6,           # x the utility-dctls weights (R 2^-3, G 2^-4.4, B 2^-5.8), radius 0.3 % of the width
@@ -92,6 +93,13 @@ def params(look: str = "natural", room: str | None = None, reel: bool = False) -
         P["lift"] = max(P["lift"], 0.02)
         P["grain"] *= 0.5
         P["vignette"] *= 0.6
+    # GRADE_V2_SET="vignette=0,bg_stops=0" (2026-10-20, kit/film): numbers set last, over the look and the room. kit/film's
+    # grade step uses it for the owner's rule "his room stays as shot: no blur, dimming or vignette" (OWNER_DEFAULTS §2).
+    # Read from the environment so the grade's worker processes get it too; unset, nothing changes
+    import os
+    for kv in filter(None, os.environ.get("GRADE_V2_SET", "").split(",")):
+        k, v = kv.split("=", 1)
+        P[k.strip()] = float(v)
     P["_look"], P["_room"] = look, room
     return P
 
@@ -595,6 +603,11 @@ def grade(img_u8: np.ndarray, bal: dict, P: dict, face=None, matte=None, idx: in
     stops, person = light_field(face, W, H, P, m4)
     gain = cv2.resize(np.exp2(stops), (W, H), interpolation=cv2.INTER_LINEAR)
     lin = cv2.multiply(lin, cv2.merge([gain, gain, gain]))
+    if person is not None and P.get("bg_warm"):
+        # a neutral room warmed to sit next to a warm scene (films/what-it-cost): R up, B down, G nearly still, so the
+        # luminance barely moves; the person is untouched (same feathered field as the dim)
+        wv = cv2.resize((1 - person) * P["bg_warm"], (W, H), interpolation=cv2.INTER_LINEAR)
+        lin = cv2.multiply(lin, cv2.merge([np.exp2(wv), np.exp2(-0.1 * wv), np.exp2(-1.2 * wv)]))
     if person is not None and P["bg_sat"] != 1.0:
         sat = cv2.resize(P["bg_sat"] + (1 - P["bg_sat"]) * person, (W, H), interpolation=cv2.INTER_LINEAR)[..., None]
         yl = luma(lin)[..., None]

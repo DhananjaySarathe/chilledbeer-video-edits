@@ -13,17 +13,8 @@ def test_a_new_take_splits_kept_temp_and_final(output_root):
     job = Job.create("take1")
     assert job.dir == output_root / "jobs" / "take1"
     assert job.work == output_root / "temp" / "jobs" / "take1"
-    assert job.final == output_root / "final" / "take1" / "final.mp4"
+    assert job.final_dir == output_root / "final" / "take1"
     assert job.source == job.dir / "source.mp4"           # footage is kept: deleting temp never loses it
-    assert job.preview.parent == job.work
-
-
-def test_an_old_take_keeps_its_one_folder_layout(output_root):
-    old = config.LEGACY_JOBS / "ew1"
-    (old / "work").mkdir(parents=True)
-    job = Job.open("ew1")
-    assert job.legacy and job.dir == old and job.work == old / "work"
-    assert job.source == old / "work" / "source.mp4" and job.final == old / "final.mp4"
 
 
 def test_open_recreates_a_deleted_temp_folder(output_root):
@@ -78,7 +69,7 @@ def test_kit_paths_and_shorts_config_agree():
     spec = importlib.util.spec_from_file_location("fresh_config", config.__file__)
     fresh = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(fresh)                        # the real values (the autouse fixture patches `config`)
-    for name in ("OUTPUT", "JOBS", "TEMP", "FINAL", "CACHE", "LEGACY_JOBS"):
+    for name in ("OUTPUT", "JOBS", "TEMP", "FINAL", "CACHE"):
         assert getattr(kp, name) == getattr(fresh, name), name
 
 

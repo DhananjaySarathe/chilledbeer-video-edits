@@ -182,7 +182,7 @@
       check([[lx, ly], [lx + (a.align === "right" ? -est : a.align === "center" ? est / 2 : est), ly + size * 1.1]], 0, "note");
       const d = K.el(view, `left:${a.align === "right" ? lx - 900 : a.align === "center" ? lx - 450 : lx}px;top:${ly}px;width:900px;text-align:${a.align || "left"};` +
         `font:400 ${size}px/1.05 ${HF.HAND};color:${a.color || color};white-space:pre;rotate:${a.rotate != null ? a.rotate : -3}deg;opacity:0`, HF.esc(text));
-      if (a.halo !== false) d.style.textShadow = "0 0 6px rgba(255,255,255,.95), 0 0 2px #fff";
+      if (a.halo !== false) d.style.textShadow = HF.LOOK && HF.LOOK.dark ? "0 0 6px rgba(0,0,0,.9), 0 0 2px #000" : "0 0 6px rgba(255,255,255,.95), 0 0 2px #fff";
       const dur = a.dur || Math.min(0.9, 0.15 + text.length * 0.04);
       tl.set(d, { opacity: 1 }, Q(t)); HF.writeOn(tl, d, Q(t), dur);
       if (a.until != null) tl.to(d, { opacity: 0, duration: 0.3 }, Q(a.until));

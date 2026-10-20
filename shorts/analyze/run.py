@@ -20,11 +20,11 @@ from shorts.schemas import Analysis, Loudness, Picture, SourceInfo, Word
 def collect_warnings(language: str, words: list[Word], loudness: dict, picture: dict) -> list[str]:
     out: list[str] = []
     if language == "hinglish":
-        out.append("language_hinglish: Hindi speech, written as romanized Hinglish; fix misspelt words with caption_overrides in brief.json.")
+        out.append("language_hinglish: Hindi speech, written as romanized Hinglish; fix misspelt words in the film's transcript fixes.")
     elif language != "en":
-        out.append(f"language_{language}: the transcript may be in Hindi script or translated; check captions and use caption_overrides in brief.json.")
+        out.append(f"language_{language}: the transcript may be in Hindi script or translated; check captions and fix them in the film's transcript fixes.")
     if any(re.search(r"[ऀ-ॿ]", w.text) for w in words):
-        out.append("devanagari_text: some words are in Hindi script; respell them in Latin script via caption_overrides.")
+        out.append("devanagari_text: some words are in Hindi script; respell them in Latin script in the film's transcript fixes.")
     if words and sum(w.aligned for w in words) / len(words) < 0.9:
         out.append("alignment_partial: some word times are estimates; cuts next to them will be avoided.")
     li = loudness.get("integrated")
@@ -83,7 +83,7 @@ def analyze(job: Job, language: str = "auto", force: bool = False) -> dict:
         "sentences": [{"id": s.id, "start": s.start, "end": s.end, "text": s.text} for s in sentences],
         "pauses": len(analysis.pauses), "loudness": loud, "face_presence": picture["face_presence"],
         "warnings": analysis.warnings, "contact_sheet": str(job.work / "contact.png"),
-        "timing_s": job.read("timings.json").get("analyze"), "next": f"shorts init-brief {job.name}",
+        "timing_s": job.read("timings.json").get("analyze"), "next": "kit/reel (Reel) or a preset (long-form): see the video-shorts skill",
     }
 
 

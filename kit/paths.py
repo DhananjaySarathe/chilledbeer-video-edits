@@ -1,16 +1,15 @@
 """Where everything the pipeline generates goes. One rule: generated files live under output/, never in films/ or kit/.
 
     output/final/<video>/     the deliverables: the video(s) to upload, captions.srt, posting notes (keep)
-    output/jobs/<take>/       one recorded take: source.mp4 (the footage copy), analysis.json (words), brief, style,
-                              resolutions, edit and visuals JSON, sentmap.json (keep while you might re-edit it)
+    output/jobs/<take>/       one recorded take: source.mp4 (the footage copy), probe.json, analysis.json (words)
+                              (keep while you might re-edit it)
     output/music_usage.json   which music track each video used (keeps tracks from repeating)
     output/temp/              everything else, safe to delete any time (`uv run shorts clean`):
-        jobs/<take>/          audio extracts, whisper output, face tracks, graphics frames, previews, logs
+        jobs/<take>/          audio extracts, whisper output, face tracks, sentmap.json, logs
         films/<video>/        a film's work/ (cut A-roll, grades, mixes, snapshots), renders/, scratch/ (one-off scripts)
         cache/                caches shared by every video (graphics previews, the re-listen cache)
 
 films/<video>/ keeps only the recipe: edl.py, build.py, src/template.html, visual_plan.json and the screenshots it uses.
-A take made before 2026-10-07 (jobs/<take>/ with work/ inside) is still found where it is.
 
 From a film's script (stdlib only, works with plain python3):
     ROOT = Path(__file__).resolve().parents[2]; sys.path.insert(0, str(ROOT))
@@ -27,27 +26,22 @@ JOBS = OUTPUT / "jobs"
 TEMP = OUTPUT / "temp"
 FINAL = OUTPUT / "final"
 CACHE = TEMP / "cache"
-LEGACY_JOBS = ROOT / "jobs"
 FILMS = ROOT / "films"
 
 
-def _legacy(take: str) -> bool:
-    return (LEGACY_JOBS / take).is_dir() and not (JOBS / take).is_dir()
-
-
 def job_dir(take: str) -> Path:
-    """A take's kept folder: analysis.json, brief.json, edit.json... (made by `shorts probe`)."""
-    return LEGACY_JOBS / take if _legacy(take) else JOBS / take
+    """A take's kept folder: source.mp4, probe.json, analysis.json (made by `shorts probe` and `shorts analyze`)."""
+    return JOBS / take
 
 
 def job_temp(take: str) -> Path:
-    """A take's temp folder: audio16k.wav, whisper.json, source.face.json, voice_raw.wav, graphics frames, logs."""
-    return LEGACY_JOBS / take / "work" if _legacy(take) else TEMP / "jobs" / take
+    """A take's temp folder: audio16k.wav, whisper.json, source.face.json, voice_raw.wav, logs."""
+    return TEMP / "jobs" / take
 
 
 def job_source(take: str) -> Path:
     """The take's footage as normalised by `shorts probe` (kept: deleting temp never loses footage)."""
-    return LEGACY_JOBS / take / "work" / "source.mp4" if _legacy(take) else JOBS / take / "source.mp4"
+    return JOBS / take / "source.mp4"
 
 
 def _film_parts(film: str | Path) -> tuple[str, ...]:

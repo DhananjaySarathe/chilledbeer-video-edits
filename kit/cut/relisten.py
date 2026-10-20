@@ -8,6 +8,18 @@ Per join it returns: wer (jiwer, whole window), missing (intended words within +
 transcript does not have), heard (the fresh text around the join, '|' at the join), boundary_sat (SaT probability of a
 sentence boundary at the join in the fresh text, which carries whisper's own punctuation from the spliced audio) and
 mark (whisper's punctuation on the word before the join).
+
+A film's own cut, from the command line (2026-10-20, kit/refs/AUDIT_2026-10-20.md §3: films/xchakra's aligner drift
+chopped or leaked words at 6 joins and only ad-hoc whisper runs caught it). No take analysis or --sources needed: the
+joins come from the edl's pieces, the intended words from its words (output timeline).
+
+    uv run python -m kit.cut.relisten EDL.json MEDIA [--hinglish] [--at=12.3,40.1] [--json=out.json]
+
+  EDL.json  {"pieces": [{out_a, out_b, src_a, src_b, clip|take|src|kind}], "words": [{i, text, t, e}]} (films' edl.json)
+  MEDIA     the cut's voice (vo.wav) or the exported video
+  --at      only the joins nearest these times (s); default every join (a piece that doesn't continue the one before)
+Prints each join's intended vs heard words; CHECK when a word next to the join is missing or an extra word is heard
+there. Exit 2 if any CHECK. For the sentence-safety verdicts use kit.cut.cutcheck --media (it calls the same re-listen).
 """
 from __future__ import annotations
 
@@ -198,3 +210,63 @@ def gaps_at(media: str | Path, times: list[float], dip_db: float = 10.0) -> list
                 c += 1
         out.append(round(best / 100, 3))
     return out
+
+
+# ---------------------------------------------------------------- a film's own cut (the command line)
+def joins_of(edl: dict) -> list[float]:
+    """Picture/voice cuts in an edl: where a piece doesn't continue the previous one (another take, or a jump in source
+    time), as kit/hf/box.js BX.cutsOf does for the jump-cut reframes."""
+    take = lambda p: next((p[k] for k in ("clip", "take", "src", "kind") if p.get(k) is not None), 0)  # noqa: E731
+    ps, out = edl.get("pieces") or [], []
+    for q, p in zip(ps, ps[1:]):
+        if p.get("src_a") is None or p.get("out_a") is None:
+            continue
+        if take(p) == take(q) and abs(p["src_a"] - q.get("src_b", -9)) < 0.02 and abs(p["out_a"] - q.get("out_b", -9)) < 0.02:
+            continue
+        out.append(round(float(p["out_a"]), 3))
+    return out
+
+
+def requests_for(edl: dict, times: list[float]) -> list[dict]:
+    """The relisten() request per join: the intended words within t-8 .. t+3.8 s (hidden "" words left out)."""
+    words = [w for w in edl["words"] if w.get("text")]
+    reqs = []
+    for t in times:
+        keep = [w for w in words if t - WIN_BEFORE <= w["t"] <= t + WIN_AFTER - 0.2]
+        left = max((q for q, w in enumerate(keep) if w["t"] < t - 1e-3), default=0)
+        reqs.append({"t": t, "left": left, "words": [{"text": w["text"], "t": w["t"]} for w in keep]})
+    return reqs
+
+
+def main(argv: list[str]) -> int:
+    paths = [a for a in argv if not a.startswith("--")]
+    if "--help" in argv or "-h" in argv or len(paths) != 2:
+        print("usage: uv run python -m kit.cut.relisten EDL.json MEDIA [--hinglish] [--at=t1,t2] [--json=out.json]")
+        return 0 if "--help" in argv or "-h" in argv else 2
+    edl = json.loads(Path(paths[0]).read_text())
+    times = joins_of(edl)
+    at = next((a.split("=", 1)[1] for a in argv if a.startswith("--at=")), None)
+    if at:
+        times = sorted({min(times, key=lambda t: abs(t - float(x))) for x in at.split(",") if x} if times else set())
+    res = relisten(paths[1], requests_for(edl, times), hinglish="--hinglish" in argv)
+    bad = 0
+    for r, q in zip(res, requests_for(edl, times)):
+        L = q["left"]
+        want = " ".join(w["text"] for w in q["words"][max(0, L - 5):L + 1]) + " | " + " ".join(w["text"] for w in q["words"][L + 1:L + 6])
+        flag = bool(r.get("missing")) or bool(r.get("extra")) or r.get("anchored") is False
+        bad += flag
+        mm = int(r["t"] // 60)
+        print(f"{'CHECK' if flag else 'ok   '} {mm:02d}:{r['t'] - 60 * mm:05.2f}  want: {want}")
+        if flag:
+            print(f"       heard: {r.get('heard', '(not anchored)')}" + (f"  missing: {r['missing']}" if r.get("missing") else "")
+                  + (f"  extra: {r['extra']}" if r.get("extra") else ""))
+    print(f"{len(res)} joins, {bad} to check")
+    out = next((a.split("=", 1)[1] for a in argv if a.startswith("--json=")), None)
+    if out:
+        Path(out).write_text(json.dumps(res, indent=1))
+    return 2 if bad else 0
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(main(sys.argv[1:]))

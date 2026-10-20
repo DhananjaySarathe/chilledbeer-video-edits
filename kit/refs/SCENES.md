@@ -30,6 +30,20 @@ The plan is written as `visual_plan.json` and checked with `python3 kit/hf/plan_
 | **structure** | intro, chapters, recap, transitions | `lowerThird`, `chapter`, `diagram` recap (`show()` again) | `section_card` (shorts) | — | a title card before the speaker |
 | **ask** | subscribe, comment, link | comment card, `endCard` | `comment_reply` (shorts) | `pill` | asking before giving value |
 
+**Added 2026-10-09** (kit/hf/explain.js, kit/hf/polish.js; demo in kit/hf/demos/explain):
+
+| Technique | Use it when you hear… | Don't |
+|---|---|---|
+| `tokens` (mechanism) | "it just predicts the next word", temperature, why it hallucinates | type the numbers: run `kit/hf/tools/nexttoken.py` and name the model on screen |
+| `stack` (structure, mechanism) | "what's inside", "built on top of", model → harness → tools → app | stack things that aren't layered (use `diagram` for a network) |
+| `race` (quantity, chronology) | "went from #4 to #1", a ranking over weeks | race a ranking that never changes order; data from `kit/hf/tools/arena_race.py` or another real source |
+| `tiltIn` (instruction, proof) | "let me show you", right before a screen demo (`HF.screen(...).tilt(a, b)`) | use it on every window: it is the demo's entrance |
+| `sweep` (emphasis) | the moment a name, price or number lands | sweep every card; one per moment, a few per video |
+| `scramble` (emphasis) | revealing a model name, a secret, a key | more than once or twice a video |
+
+Rejected after review (2026-10-09): ASCII/dither on the speaker, particle dissolves, orbiting logo rings, split-flap
+boards. They are effects rather than explanations, clash with the one-accent paper look, or need brand logos.
+
 When in doubt: **process → diagram, comparison → compare, human problem → stickman, product step → real screen, number → accurate number, connected system → diagram with flow, term → restrained words.**
 
 ## 3. Rules
@@ -39,11 +53,18 @@ When in doubt: **process → diagram, comparison → compare, human problem → 
 - **Vary scenes only when it serves the explanation.** The same technique 3 passages in a row is a warning, unless it's the same developing diagram.
 - **The face stays the anchor**: at least a third of the talking time is the speaker (full or side layouts). The corner window keeps the face during inserts.
 - **Real data only**: numbers, star counts, render times and outputs come from real pages and real runs. No invented statistics.
-- **Readable on a phone**: body ≥ 26 px and labels ≥ 20 px in 16:9 (≥ 34 / 26 px in 9:16), and at most ~10 code lines.
-- **Motion carries meaning**: a camera move goes *to* the thing being said. No decorative spins or bounces. Every held shot keeps a slow push (QA flags holds over ~0.6 s).
+- **Readable on a phone**: evidence text ≥ 32 px in 16:9 (≥ 36 px in 9:16) as drawn, after any zoom (precheck `small`; EDITING.md §11); kickers and chrome may be smaller. At most ~10 code lines; zoom to the lines being discussed.
+- **Motion carries meaning**: a camera move goes *to* the thing being said. No decorative spins or bounces. A shot the viewer reads may hold still: declare it (`read: true` / `S.hold`) and qa.py treats it as a hold; a still with nothing to read gets cut sooner (EDITING.md §6).
 - **Stickman moments**: 2–4 per video, 2–5 s each, never back to back (`kit/stickman/README.md`).
 - **Screen demos**: annotate only while the screen is still. Get coordinates from `kit/hf/tools/locate.py` (text search) or `grid.py`. Blur anything private.
 - **Every scene has a fallback**: if the asset isn't there or the ratio is wrong, the fallback keeps the film working.
+
+- **One metaphor that develops (2026-10-10, RESEARCH.md §3).** When a film explains with a metaphor, build it once
+  and let it return and change (an object chosen in one beat becomes the actor in the next) instead of a new
+  picture every sentence. Use the face to state the takeaway after it.
+- **Treatment follows purpose (EDITING.md §11).** Relationships → a diagram in causal order; differences → a
+  comparison that keeps both sides (`S.scoreboard` for results that accumulate); an operation → the real
+  footage or screenshot, focused (`S.focus`); a result → room to look (a hold); a feeling → the face.
 
 ## 4. Ratios
 
@@ -102,4 +123,42 @@ The grade is part of the explanation too. Each passage may carry a `look` (kit/l
   - blacks are not pinned at 0 (moody ≥ 0.008) and whites are not clipped.
 
 `python3 kit/look/looks.py switches visual_plan.json edl.json looks.json` turns the plan's looks into `grade.py --looks=looks.json`.
+
+## 7. The speaker box (motion between the face and the graphics)
+
+When a film moves the speaker as a box (full frame ⇄ tilted card ⇄ pill ⇄ gone), give each passage a `box` beat
+(`{ "show": "beside", "side": "left" }`) and let `HF.box.direct` choose the moves. The grammar, the measured timings
+and the budgets are in `kit/refs/MOTION.md`.
+
+## 8. Scene blueprints for AI and dev explainers (2026-10-20)
+
+Proven multi-beat shapes, summarised from the HyperFrames team's `hyperframes-animation` skill (22 blueprints measured on
+real motion pieces; Apache-2.0, github.com/heygen-com/hyperframes, skills/hyperframes-animation/blueprints-index.md).
+They name a passage's arc; the kit's techniques build them. Pick one per passage that carries a feature, a demo or the
+payoff, and say which in visual_plan.json (`"blueprint"`), so a reviewer knows the arc you meant.
+
+| blueprint | the arc | builds with |
+|---|---|---|
+| prompt-type-submit-generate | a prompt types into a real input, the machine visibly works, the answer/diff/artifact lands | `ui.message`, kit/graphics `ai_chat`, `catalog.notes-typing`; the real screenshot as proof after it |
+| agent-progress-theater | one trigger hands the frame to the agent: status lines swap while it works, then the receipt cascades in | agent.js (`A.*`), `catalog.agent-cursor` over the screen, `ui.checklist` as the receipt |
+| cursor-ui-demo | a cursor drives the app through clicks; the camera chases each one | `catalog.cursor-zoom-follow` on his own screenshot, screen.js |
+| transcript-scroll-artifact-reveal | the camera travels down one long output (a transcript, a log, a doc) reading it as evidence, then one focal click | `focus` on a tall screenshot, code.js scroll, `catalog.cursor-text-select` for the line that matters |
+| camera-journey / spatial-pan-stations | one continuous world; the camera dives in, something fires, it travels to the consequence | canvas.js `C.cam` + stations (canvas_studio) |
+| zoom-out-workspace-reveal | open tight on one detail, one long decelerating pull-out reveals the whole workspace | `C.cam` z from 2.4 to 1 (ease out), or `focus` released |
+| dataviz-countup | the number carries the argument: count-up, trend, then push through to one hero metric | `canvas.chart`, `scoreboard`, `catalog.decline-chart`, `catalog.conic-progress-ring` (real numbers only) |
+| comparison-split | two equal items enter from opposite sides with mirrored tilts, a badge pops on each | `compare`, `scoreboard`, canvas 3D cards |
+| kinetic-type-beats / ticker-takeover | the motion is the words changing; a cycling word is shoved aside by the answer | kinetic.js, `catalog.headline-slam` |
+| fixed-anchor-cycle | one element stays pinned while everything around it cycles | a kept card + `ui.*` swaps, kinetic word swaps |
+| typewriter-reveal | someone is typing this: a caret types, edits, then the payoff pops | code.js typing, `catalog.notes-typing` |
+| overwhelm-surround | the pain by accumulation: surfaces pile in and close in from all sides | collage, `ui.notif` stacks |
+| titlecard-reveal | the breather: one clean card, ONE restrained move, then a still hold | `chapter`, `S.hold`, a quiet moment (`S.quiet`) |
+
+Rhythm: after two or three dense beats, give one titlecard-style breather; land the payoff on a music turn
+(`"music": "drop"`, kit/film/README "mix"). Catalog pieces (`catalog.*`) are mounted from film.py MOUNTS
+(kit/hf/mounts.py) and listed with `python3 kit/hf/tools/catalog.py --list`.
+
+Since 2026-10-20 the kit also has (kit/hf/README "Motion additions", "Backgrounds, emoji and icons"): `morph` (a state
+change: x -> check, play -> pause), `shake` (a fail), `drawIcon` (a step or item that draws itself on), `emoji` (a
+reaction beat: one per beat, never decoration), `shaderBg` (a title card, a payoff, an intro world) and kinetic
+`cascade` / `focus` styles. They count as distinct components for plan_check and precheck.
 

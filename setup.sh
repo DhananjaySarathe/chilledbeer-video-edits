@@ -49,7 +49,7 @@ fi
 
 if [ ! -f .env ]; then
   cp .env.example .env
-  echo "Created .env from .env.example. TYPESAFE_API_KEY (Jev) is optional: without it Claude picks zoom-ins and graphics."
+  echo "Created .env from .env.example (no keys are needed yet)."
 fi
 
 say "Check (uv run shorts doctor)"

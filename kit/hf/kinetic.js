@@ -6,8 +6,16 @@
  *   HF.land(K, el, t, { from, spring, sfx })  an entrance that animates 3 properties with offsets and lands on a spring
  *   HF.leave(K, el, t, { to })              an exit as designed as the entrance (accelerates away, shorter)
  *   const kt = HF.kinetic(K, parent, { text: "Four *hours* to edit", at: t, style: "slam", x, y, w, size })
+ *     styles: slam, pop, rise, track; cascade (letters flip up out of each word's mask) and focus (each word pulls from
+ *     blur into focus), 2026-10-20, set in the look's display face (face: "look"; any style can take it)
  *   const kt = HF.kinetic(K, parent, { from: 120, to: 126, stress: [123], style: "rise" })   // timed to the speech
  *   kt.out(t)                               // every word leaves, 1 frame apart
+ *   HF.morph(K, parent, ["x", "check"], [t], { x, y, size, color })   one stroke icon becomes the next (MorphSVG):
+ *                                           a cross into a tick on a verdict, play into pause; names from HF.ICON or path data
+ *   HF.drawIcon(K, parent, "rocket", t, { x, y, size, color, dur })   an icon draws itself on, stroke by stroke (DrawSVG):
+ *                                           any HF.ICON or Lucide name (kit/hf/lucide.js), instead of fading in
+ *   HF.shake(K, el, t, { strength, wiggles })   a designed "no": a quick decaying side-to-side shake (CustomWiggle) and the
+ *                                           fail sound, for a wrong answer, a failed run, a rejected idea
  *
  * Why (research, 2026-10-07): designer motion differs from programmatic motion in its curves (no stock eases), in
  * animating several properties with offsets, in springs that settle instead of tweens that stop, in staggers with a
@@ -138,12 +146,18 @@
     pop: { face: "montserrat", weight: 900, upper: true, track: "-0.01em", sfx: "pop" },
     rise: { face: "serif", weight: 400, upper: false, track: "-0.01em", sfx: null },
     track: { face: "montserrat", weight: 800, upper: true, track: "0.02em", sfx: "swish" },
+    // 2026-10-20: letters flip up into place inside each word's mask, one frame apart (always split by character)
+    cascade: { face: "look", weight: 800, upper: false, track: "-0.015em", sfx: null, chars: true },
+    // 2026-10-20: each word pulls from a soft blur into focus as it is said (a rack focus on the line)
+    focus: { face: "look", weight: 700, upper: false, track: "-0.01em", sfx: null },
   };
 
   HF.kinetic = function (K, parent, o = {}) {
     const tl = K.tl, Q = K.Q, f = 1 / K.fps, C = HF.C;
     const style = o.style || "slam", S = STYLE[style];
-    if (!S) throw new Error(`HF.kinetic: unknown style ${style} (slam, pop, rise, track)`);
+    if (!S) throw new Error(`HF.kinetic: unknown style ${style} (slam, pop, rise, track, cascade, focus)`);
+    const split = o.split || (S.chars ? "char" : null);
+    const masked = style === "rise" || style === "cascade";
     // the words: from a word-id range of the cut (text + spoken times), or from a string with *stress and | breaks
     let items;
     if (o.from != null) {
@@ -173,8 +187,10 @@
     } else items.forEach((it) => { it.t = Math.max(0, it.t - lead); });
 
     const size = o.size || 140, acc = o.accent || C.acc, color = o.color || C.ink;
+    // face "look": the film's display face and weight (HF.F, set by the frame's look), so the type belongs to the look
+    const face = o.face || S.face, lookFace = face === "look";
     const box = K.el(parent, `left:${o.x != null ? o.x : 60}px; top:${o.y != null ? o.y : 600}px; width:${o.w || K.width - 120}px;` +
-      `font-family:${FACES[o.face || S.face] || o.face}; font-weight:${o.weight || S.weight}; font-size:${size}px; line-height:${o.lh || 1.02};` +
+      `font-family:${lookFace ? HF.F.display : FACES[face] || face}; font-weight:${o.weight || (lookFace ? HF.F.displayWeight || S.weight : S.weight)}; font-size:${size}px; line-height:${o.lh || 1.02};` +
       `color:${color}; text-align:${o.align || "center"}; letter-spacing:${S.track}; ${(o.upper != null ? o.upper : S.upper) ? "text-transform:uppercase;" : ""}`);
     // consecutive stressed words share one highlight box ("4 HOURS" is one phrase, not two stickers)
     const boxed = (o.stressStyle || "box") === "box";
@@ -183,7 +199,7 @@
       if (it.br) { box.append(document.createElement("br")); group = null; }
       const wrap = document.createElement("span");
       wrap.style.cssText = "display:inline-block; position:relative; vertical-align:bottom; margin:0 0.11em;" +
-        (style === "rise" ? "overflow:hidden; padding:0.04em 0.06em 0.16em; margin-bottom:-0.12em;" : "");
+        (masked ? "overflow:hidden; padding:0.04em 0.06em 0.16em; margin-bottom:-0.12em;" : "") + (style === "cascade" ? "perspective:600px;" : "");
       let hl = null;
       if (it.stress && boxed) {
         if (!group || !items[k - 1] || !items[k - 1].stress) {
@@ -199,7 +215,7 @@
       const inner = document.createElement("span");
       inner.style.cssText = "display:inline-block; will-change:transform;";
       if (it.stress) inner.style.color = boxed ? (o.onAccent || "#ffffff") : acc;   // every word in a box, not just the first
-      if (o.split === "char") [...it.text].forEach((ch) => { const c = document.createElement("span"); c.style.display = "inline-block"; c.textContent = ch; inner.append(c); });
+      if (split === "char") [...it.text].forEach((ch, j) => { const c = document.createElement("span"); c.style.display = "inline-block"; c.dataset.kc = j; c.textContent = ch; inner.append(c); });
       else inner.textContent = it.text;
       wrap.append(inner);
       (it.stress && boxed ? group : box).append(wrap);
@@ -211,7 +227,7 @@
     const sfxName = o.sfxName || S.sfx;
     let lastLand = 0;
     words.forEach((w, k) => {
-      const targets = o.split === "char" ? [...w.inner.children] : [w.inner];
+      const targets = split === "char" ? [...w.inner.children] : [w.inner];
       const offs = HF.stagger(targets.length, f, 0.25);
       const big = w.stress ? (o.stressScale || 1.0) : 1;
       let landed = w.t;
@@ -219,6 +235,9 @@
         const t = w.t + offs[j];
         if (t <= 0) return;
         if (style === "rise") {
+          // hidden until it rises: under its mask the 6 px blur bled up into view as a faint dashed line (kit-v10-sample
+          // critic round 3, 2026-10-20)
+          tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 2 * f, ease: "none" }, Q(t));
           tl.fromTo(el, { yPercent: 112, filter: "blur(6px)" }, { yPercent: 0, filter: "blur(0px)", duration: HF.T.in + 0.1, ease: HF.E.in }, Q(t));
           landed = Math.max(landed, t + 0.18);
         } else if (style === "slam") {
@@ -231,6 +250,15 @@
           tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 3 * f, ease: "none" }, Q(t));
           tl.fromTo(el, { scale: 0.35, y: 40 }, { scale: big, y: 0, duration: sp.duration, ease: sp.ease }, Q(t));
           landed = Math.max(landed, t + sp.land);
+        } else if (style === "cascade") {        // up from under the word's mask, tipping forward into place
+          const sp = HF.spring(HF.SPRING.snappy);
+          tl.fromTo(el, { yPercent: 105, rotateX: -80, transformOrigin: "50% 100%", opacity: 0 },
+            { yPercent: 0, rotateX: 0, opacity: 1, duration: sp.duration, ease: sp.ease }, Q(t));
+          landed = Math.max(landed, t + sp.land);
+        } else if (style === "focus") {          // a rack focus: soft and slightly large, then sharp
+          tl.fromTo(el, { opacity: 0, filter: "blur(16px)", scale: 1.12 },
+            { opacity: 1, filter: "blur(0px)", scale: 1, duration: HF.T.hero, ease: HF.E.emph }, Q(t));
+          landed = Math.max(landed, t + 0.28);
         } else if (style === "track") {
           tl.fromTo(el, { opacity: 0, filter: "blur(14px)", letterSpacing: "0.32em" },
             { opacity: 1, filter: "blur(0px)", letterSpacing: "0em", duration: HF.T.hero, ease: HF.E.emph }, Q(t));
@@ -252,12 +280,79 @@
       box, words, landed: lastLand,
       out(t, dir = 1) {                      // leave 1 frame apart, in reading order (dir -1: last word first)
         const order = dir < 0 ? words.slice().reverse() : words;
-        order.forEach((w, k) => HF.leave(K, w.inner, t + k * f, { to: { y: style === "rise" ? 0 : -30, blur: 8 } }));
-        if (style === "rise") order.forEach((w, k) => tl.to(w.inner, { yPercent: -110, duration: HF.T.out, ease: HF.E.out, immediateRender: false }, Q(t + k * f)));
+        order.forEach((w, k) => HF.leave(K, w.inner, t + k * f, { to: { y: masked ? 0 : -30, blur: 8 } }));
+        if (masked) order.forEach((w, k) => tl.to(w.inner, { yPercent: -110, duration: HF.T.out, ease: HF.E.out, immediateRender: false }, Q(t + k * f)));
         words.forEach((w) => { if (w.hl) tl.to(w.hl, { scaleX: 0, transformOrigin: "100% 50%", duration: HF.T.out, ease: HF.E.out, immediateRender: false }, Q(t)); });
         return t + (order.length - 1) * f + HF.T.out;
       },
     };
     return api;
+  };
+  // ---------------------------------------------------------------- 6. icon morphs and the "no" shake (2026-10-20)
+  // GSAP's MorphSVG and CustomWiggle (vendor.py LIBS; free under the standard GSAP license). Both are tweens on the paused
+  // timeline: any frame seeks to the same picture. Without the plugins (an older vendor/ folder) morph crossfades and
+  // shake uses a damped sine, so a page never breaks.
+  const pathsOf = (svg, icon) => {                          // an HF.ICON name or raw path data -> one compound "d"
+    if (/^[Mm]/.test(icon)) return icon;
+    if (!HF.iconSvg(icon)) throw new Error("HF.morph: no icon " + icon);
+    svg.innerHTML = HF.iconSvg(icon);
+    const ds = [...svg.children].map((el) => {
+      if (el.tagName === "path") return el.getAttribute("d");
+      if (root.MorphSVGPlugin) { const p = root.MorphSVGPlugin.convertToPath(el)[0]; return p && p.getAttribute("d"); }
+      return null;
+    }).filter(Boolean);
+    svg.innerHTML = "";
+    return ds.join(" ");
+  };
+  HF.morph = function (K, parent, icons, times, o = {}) {
+    const C = HF.C, tl = K.tl, Q = K.Q, size = o.size || 160;
+    const box = K.el(parent, `left:${o.x || 0}px;top:${o.y || 0}px;width:${size}px;height:${size}px;opacity:${o.at != null ? 0 : 1}`);
+    const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("width", size); svg.setAttribute("height", size);
+    svg.style.cssText = "position:absolute;left:0;top:0;overflow:visible";
+    box.append(svg);
+    const ds = icons.map((ic) => pathsOf(svg, ic));
+    const mk = (d) => { const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); p.setAttribute("fill", "none");
+      p.setAttribute("stroke", o.color || C.ink); p.setAttribute("stroke-width", o.width || 2.2); p.setAttribute("stroke-linecap", "round");
+      p.setAttribute("stroke-linejoin", "round"); svg.append(p); return p; };
+    const path = mk(ds[0]);
+    if (root.MorphSVGPlugin) gsap.registerPlugin(root.MorphSVGPlugin);
+    ds.slice(1).forEach((d, k) => {
+      const t = times[Math.min(k, times.length - 1)], dur = o.dur || 0.5;
+      const col = o.colors && o.colors[k + 1];
+      if (root.MorphSVGPlugin) tl.to(path, { morphSVG: { shape: d, type: o.type || "linear" }, duration: dur, ease: HF.E.emph, immediateRender: false }, Q(t));
+      else { const nx = mk(d); tl.fromTo(nx, { opacity: 0 }, { opacity: 1, duration: dur, immediateRender: false }, Q(t)); tl.to(path, { opacity: 0, duration: dur, immediateRender: false }, Q(t)); }
+      if (col) tl.to(path, { stroke: col, duration: dur, ease: "none", immediateRender: false }, Q(t));
+      tl.fromTo(box, { scale: 1 }, { scale: 1.12, duration: dur * 0.45, ease: HF.E.out, yoyo: true, repeat: 1, immediateRender: false }, Q(t));
+      if (o.sfx !== false) K.sfx(o.sfxName || "ui/ui__modern-click-box-check__mixkit-1120", t + dur * 0.5, o.db != null ? o.db : -18);
+    });
+    if (o.at != null) tl.fromTo(box, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.35, ease: HF.E.in, immediateRender: false }, Q(o.at));
+    return { box, svg, path };
+  };
+  HF.drawIcon = function (K, parent, name, t, o = {}) {
+    const inner = HF.iconSvg(name);
+    if (!inner) throw new Error("HF.drawIcon: no icon " + name);
+    const size = o.size || 140, dur = o.dur || 0.7;
+    const box = K.el(parent, `left:${o.x || 0}px;top:${o.y || 0}px;width:${size}px;height:${size}px`);
+    box.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${o.color || HF.C.ink}" stroke-width="${o.width || 2}" stroke-linecap="round" stroke-linejoin="round" style="overflow:visible">${inner}</svg>`;
+    const parts = [...box.querySelectorAll("path, rect, circle, line, polyline, polygon, ellipse")];
+    const offs = HF.stagger(parts.length, 3 / K.fps, dur * 0.5);
+    if (root.DrawSVGPlugin) gsap.registerPlugin(root.DrawSVGPlugin);
+    parts.forEach((p, k) => {
+      if (root.DrawSVGPlugin) K.tl.fromTo(p, { drawSVG: "0% 0%" }, { drawSVG: "0% 100%", duration: dur, ease: HF.E.in, immediateRender: true }, K.Q(t + offs[k]));
+      else K.tl.fromTo(p, { opacity: 0 }, { opacity: 1, duration: dur, ease: "none", immediateRender: true }, K.Q(t + offs[k]));
+    });
+    return { box, parts };
+  };
+  HF.shake = function (K, el, t, o = {}) {
+    const n = o.wiggles || 5, dur = o.dur || 0.45, s = o.strength || 14;
+    let ease;
+    if (root.CustomEase && root.CustomWiggle) {
+      gsap.registerPlugin(root.CustomEase, root.CustomWiggle);
+      ease = root.CustomWiggle.create("hfShake" + n, { wiggles: n, type: "easeOut" });
+    } else ease = (p) => Math.sin(p * n * 2 * Math.PI) * (1 - p);
+    K.tl.to(el, { x: "+=" + s, duration: dur, ease, immediateRender: false }, K.Q(t));
+    if (o.sfx !== false) K.sfx(o.sfxName || "ui/ui__wrong-answer-fail-notification__mixkit-946", t, o.db != null ? o.db : -16, true);
+    return t + dur;
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -166,22 +166,11 @@ This is a description only; films/ was not edited.
    the gaps viewers hear at pause trims. Never deliver an exit 3. Answer each REVIEW in the notes.
 4. Build pause slivers at 0.15-0.20 s heard, not 0.11 s, and pad word edges from the aligner's word times. The re-listen
    found aligner drift cropping words ("max effort", "It's"), so after a re-cut, re-check with `--media`.
-
-### shorts CLI (`shorts plan`)
-
-This is a description only; shorts/ was not edited.
-
-1. Once `analyze` finishes, build the map: `kit.cut.sentmap.build(job.name)`. It writes `output/temp/jobs/<job>/sentmap.json` (rebuilt on demand if temp was deleted).
-2. In `plan()`, after `removed` is final and before `build_segments`, snap each removed range so that what stays is whole
-   sentences. A removal must start at a sentence start and end at a sentence end, or be a repair that `repair_kind`
-   accepts. `brief.cut_words` and Jev's dropped sentences go through `Boundaries.snap(..., mode="expand")`. Restarts use
-   `restart_cut`. The cold open (`teaser_segment`) must start and end at sentence boundaries too.
-3. After the segments are built, run
-   `cutcheck.check(cutcheck.words_from_ranges([(s.first, s.last) for s in segs], IdMap({job: 0}, None)), ...)`.
-   - On a FAIL, raise `ShortsError("E_CUT_SENTENCE", ...)` and include the fix the report suggests.
-   - A REVIEW becomes a pending question in `decisions.json`, as `shorts decide` does: the text on both sides plus the reason.
-   - Pause-trim WARNs go into `warnings`.
-4. `shorts check` (QA) runs `cutcheck --media` on the render, alongside `qa.py`.
+5. **Respelled captions on their own sound** (`respell.py`, 2026-10-18). A film's RESPELL text (names fixed, Hindi in
+   romanized Hinglish) never has as many words as the transcript's slots, so spreading it evenly drifts: on Framecast
+   captions ran up to 1.5 s early and a word could sit in the piece before the one it is said in. `place(text, samples16,
+   t0, slots)` force-aligns the whole range's text on its source audio and gives each slot the tokens nearest it, with
+   their measured times (films/reverse-engineer/shorts/cut.py maps them through the film's pieces).
 
 ## Known gaps
 

@@ -41,12 +41,6 @@ LOOKS = {
         "use": "default for talking; the identity of the channel",
         "v2": {},     # look v2 (grade.py --v2): the defaults in kit/look/v2.py V2 are this look
     },
-    "natural_v1": {  # the original how-i-edit grade, kept for comparison
-        "light": {"black": 0.03, "skin": 0.50, "wall": 0.87, "key": 0.20, "fall": 0.08, "vignette": 0.16},
-        "colour": {"mode": "paper"},
-        "finish": {"halation": 0.0, "grain": 0.010, "sharpen": 0.45},
-        "use": "reference only",
-    },
     "bright": {  # airy morning light: lifted shadows, low contrast, clean warm-neutral highlights
         "light": {"black": 0.055, "skin": 0.56, "wall": 0.93, "key": 0.14, "fall": 0.04, "vignette": 0.06, "key_warm": 0.004},
         "colour": {"exposure": 0.0, "temp": 0.008, "tint": 0.0, "contrast": 0.95, "sat": 1.02, "skin_sat": 0.9,
@@ -131,6 +125,60 @@ ROOMS = {
         # background (defocus sigma in px at 1080p; the dim and calm are the look's bg_stops / bg_sat). The shelves are
         # as bright as the face, so natural sets them back -0.7 stop (-0.5 left the face only ~0.08 above them)
         "v2": {"*": {"bg_blur": 5.0}, "natural": {"bg_stops": -0.7}, "cinematic": {"bg_blur": 8.0}, "moody": {"bg_blur": 9.0}},
+    },
+    "plainwall": {  # films/chilledbeer-edits (2026-10-07): a bare light mint-grey wall, lit from camera right, brighter
+                    # than the face in the source (wall ~0.64 vs skin ~0.40 Y'). v2 lifts the face 1.3 stops, which would
+                    # push the wall to near white, so the room is set back further than the shelf room and its green
+                    # cast is calmed; only look v2 settings (the old engine is never used for this room)
+        "v2": {"*": {"bg_blur": 2.5, "bg_sat": 0.72, "neutral_keep": 0.45},
+               "natural": {"bg_stops": -1.5, "vignette": -0.4},
+               "cinematic": {"bg_stops": -1.4, "vignette": -0.5, "bg_blur": 4.0},
+               "moody": {"bg_stops": -1.8, "bg_blur": 5.0}},
+    },
+    "greywall": {   # films/ai-portfolio (2026-10-17): a bare light-grey wall (a socket and cable at the left), lit softly
+                    # from the front and brighter than his face in the source (wall ~0.60, skin ~0.42 Y'). The film is set
+                    # at 4 AM in a dark developer world: the wall is set back hard and cooled, so the face is the brightest
+                    # thing in frame (kit/refs/REFERENCE.md) and the composition's contender lights read on the wall
+        "v2": {"*": {"bg_blur": 2.0, "bg_sat": 0.6, "neutral_keep": 0.4, "bg_warm": -0.10},
+               "natural": {"bg_stops": -1.9, "vignette": -0.45},
+               "cinematic": {"bg_stops": -2.2, "vignette": -0.55, "bg_blur": 3.0},
+               "moody": {"bg_stops": -2.6, "vignette": -0.6, "bg_blur": 3.0, "skin_y": 0.47}},
+    },
+    "whiteroom": {  # films/what-it-cost (2026-10-07): a close phone selfie (iPhone HLG, tone-mapped) against a white
+                    # wardrobe and wall as bright as the face, a saturated red blanket in the foreground. Graded to sit
+                    # next to a dark, warm, spotlit still (the Reel's opener): the room set well back, its colour calmed,
+                    # and the shadows warm (amber, CbCr 125 deg) instead of the looks' teal
+        "v2": {"*": {"bg_blur": 3.0, "bg_sat": 0.62, "neutral_keep": 0.45},
+               "cinematic": {"bg_stops": -1.6, "vignette": -0.6, "bg_blur": 4.0, "split_sh": [0.012, 125.0]},
+               "moody": {"bg_stops": -2.0, "bg_blur": 5.0, "skin_y": 0.46, "split_sh": [0.012, 125.0]}},
+               # tested, not yet used: "bg_stops": -2.8, "bg_warm": 0.18 took the wall from Y 82 / R-B 0 to Y 62 / R-B +7
+    },
+    "office": {  # films/haiku-vs-opus (2026-10-08): a close phone selfie at night in an open office: warm wood ceiling
+                 # beams, bright round pendant bulbs, blue-teal glass, a black mesh chair right behind the head. The source
+                 # face is hot (Y' 0.65-0.69) and pale (2|CbCr| 0.13-0.18) with milky blacks (0.08-0.11), so v2 brings it
+                 # down and warms it; the room is set back and calmed so the bulbs and glass stop competing with the face
+        "v2": {"*": {"bg_blur": 4.0, "bg_sat": 0.7, "neutral_keep": 0.5},
+               "natural": {"bg_stops": -0.8, "vignette": -0.35},
+               # first pass (skin_c 0.25, chroma_k 0.5) left the face at 2|CbCr| 0.16-0.18 (pale), 0.28 / 0.85 at 0.18-0.20: the balance now
+               # corrects more of the error and the look's desaturation stays off the skin
+               "cinematic": {"bg_stops": -1.2, "vignette": -0.5, "bg_blur": 5.0, "skin_c": 0.31, "chroma_k": 1.0, "sat_skin": 0.0},
+               "moody": {"bg_stops": -1.7, "bg_blur": 6.0, "skin_y": 0.46}},
+    },
+    "cafe": {  # films/reverse-engineer (2026-10-18): a bright café on a 4K iPhone (HLG, tone-mapped): pale stone floor and
+               # walls, warm pendant lamps, a lit glass display case with red signage right behind the shoulder, chairs.
+               # The room is as bright as the face and busy, so it is set back, defocused and calmed (the red signage
+               # most of all) so the face leads; the film puts the take in a window on a dark grid
+        "v2": {"*": {"bg_blur": 3.5, "bg_sat": 0.7, "neutral_keep": 0.5},
+               "natural": {"bg_stops": -0.9, "vignette": -0.35},
+               "cinematic": {"bg_stops": -1.3, "vignette": -0.5, "bg_blur": 4.5},
+               "moody": {"bg_stops": -1.8, "bg_blur": 5.5, "skin_y": 0.47}},
+    },
+    "woodoffice": {  # films/ai-workflows (2026-10-09): a daytime office on a 4K iPhone (tripod): warm wood panels behind
+                     # (mid-tone, orange), a bright whiteboard across the top, black mesh chairs and a backpack to the
+                     # right. The room is set back and defocused so the clutter reads as depth and the face leads
+        "v2": {"*": {"bg_blur": 4.0, "bg_sat": 0.95, "neutral_keep": 0.5},
+               "natural": {"bg_stops": -0.8, "vignette": -0.35},
+               "cinematic": {"bg_stops": -1.2, "vignette": -0.5, "bg_blur": 5.0}},
     },
 }
 

@@ -16,7 +16,7 @@
       "type": "text",
       "default": "check",
       "max_len": 16,
-      "help": "check | x | star | fire, or any icon name from docs/graphics.md"
+      "help": "check | x | star | fire, or any icon name in ICONS (kit/graphics/_runtime/runtime.js)"
     },
     "tone": {
       "type": "text",

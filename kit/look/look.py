@@ -12,9 +12,10 @@ For each frame:
   3. the person is graded: per-clip black/white points, a gentle S-curve on luma only, warm highlights / slightly cool
      shadows, saturation up except on skin;
   4. written as an RGBA WebP cut-out (the composition puts it on a designed backdrop), and optionally as a "relit" JPEG
-     where the real room is kept but pulled down ~1.3 stops with a warm practical glow.
+     where the real room is kept but pulled down ~1.3 stops with a warm practical glow, or as a "plate" JPEG: the
+     whole frame with the same grade (the room kept as it is, for a speaker card that shows his real room).
 
-    python3 kit/look/look.py <frames_dir> <mask_dir> <out_dir> [--relit] [--only=f00800,f00801] [--workers=8]
+    python3 kit/look/look.py <frames_dir> <mask_dir> <out_dir> [--relit] [--plate] [--only=f00800,f00801] [--workers=8]
 """
 import json
 import sys
@@ -238,7 +239,7 @@ _PLATE = {}
 
 
 def work(job):
-    frames_dir, mask_dir, out_dir, names, i, lo, hi, relit, light = job
+    frames_dir, mask_dir, out_dir, names, i, lo, hi, relit, light, full = job
     name = names[i]
     stem = Path(name).stem
     if "p" not in _PLATE:
@@ -260,12 +261,17 @@ def work(job):
         (out_dir / "relit").mkdir(exist_ok=True)
         rl = relight(img, g, a, (lo, hi))
         cv2.imwrite(str(out_dir / "relit" / f"{stem}.jpg"), cv2.cvtColor((rl * 255 + 0.5).astype(np.uint8), cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 93])
+    if full:                                  # the whole frame, one grade: the cut-out over the graded room
+        (out_dir / "plate").mkdir(exist_ok=True)
+        pl = g * a[..., None] + grade(img, lo, hi) * (1 - a[..., None])
+        cv2.imwrite(str(out_dir / "plate" / f"{stem}.jpg"), cv2.cvtColor((pl * 255 + 0.5).astype(np.uint8), cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 95])
     return stem
 
 
 def main():
     frames_dir, mask_dir, out_dir = (Path(x) for x in sys.argv[1:4])
     relit = "--relit" in sys.argv
+    full = "--plate" in sys.argv
     only = next((set(a.split("=")[1].split(",")) for a in sys.argv if a.startswith("--only=")), None)
     workers = int(next((a.split("=")[1] for a in sys.argv if a.startswith("--workers=")), 8))
     light = float(next((a.split("=")[1] for a in sys.argv if a.startswith("--light=")), 0))
@@ -277,7 +283,7 @@ def main():
     (out_dir / "levels.json").write_text(json.dumps({"black_in": round(lo, 4), "skin_in": round(hi, 4), "black_out": BLACK, "skin_out": SKIN}))
     idx = [i for i, n in enumerate(names) if only is None or Path(n).stem in only]
     with Pool(workers) as pool:
-        for k, _ in enumerate(pool.imap_unordered(work, [(frames_dir, mask_dir, out_dir, names, i, lo, hi, relit, light) for i in idx], chunksize=4)):
+        for k, _ in enumerate(pool.imap_unordered(work, [(frames_dir, mask_dir, out_dir, names, i, lo, hi, relit, light, full) for i in idx], chunksize=4)):
             if k and k % 300 == 0:
                 print(f"  {k}/{len(idx)}", flush=True)
     print(f"{frames_dir.name}: {len(idx)} frames, black {lo:.3f} -> {BLACK}, skin {hi:.3f} -> {SKIN}")

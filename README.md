@@ -18,7 +18,7 @@ echo 'export HYPERFRAMES_NO_UPDATE_CHECK=1' >> ~/.zshrc     # keeps the video re
 claude                                                      # opens Claude Code in this folder
 ```
 
-Then ask Claude: *"Make a short from ~/Downloads/take.mp4"*. It shows you a brief and a preview, asks before the final
+Then ask Claude: *"Make a short from ~/Downloads/take.mp4"*. It shows you a plan and a sample, asks before the final
 render, and puts the finished video in `output/final/<video>/`.
 
 ## What gets installed
@@ -58,7 +58,7 @@ fonts (3.5 MB) come with the repo.
 - **Hear:** whisper.cpp transcribes, keeping fillers. A wav2vec2 aligner and the audio envelope give word times accurate to about 30 ms. Hindi is written as romanised Hinglish.
 - **Look:** ffmpeg, OpenCV and Apple Vision find the face, blur and shot changes. Claude reads timecoded contact sheets.
 - **Decide:** the editing questions (false starts, fillers, pauses, retakes, zoom-ins) are answered by Claude. Cuts land only in silence, and a checker refuses any edit that chops a sentence or splices two half-sentences.
-- **Graphics:** a library of 49 animated templates for shorts (`kit/graphics/`), plus a HyperFrames component kit for long-form (`kit/hf/`): a speaker camera with a director, diagrams, screen demos, code, kinetic type with springs, sketch and collage styles, a stick-figure rig.
+- **Graphics:** a HyperFrames component kit (`kit/hf/`): a speaker camera with a director, diagrams, screen demos, code, kinetic type with springs, sketch and collage styles, a stick-figure rig, and the Reel scene library (`kit/hf/reel.js`). The older template library in `kit/graphics/` is kept as the fallback list `kit/hf/plan_check.py` checks against.
 - **Look and sound:** a face-aware colour grade, the speaker cut out for words-behind-head shots, a music and sound-effect library, mastered to −14 LUFS.
 - **Check:** the final file is checked for size, frame rate, duration, loudness, true peak, black or frozen picture and cropped sentences, then a fresh Claude critic reviews it.
 
@@ -67,6 +67,16 @@ crashes that render and breaks the tested version. Claude Code runs in this fold
 `.claude/settings.json`. To move to a newer HyperFrames on purpose, change `HYPERFRAMES_VERSION` in `shorts/config.py`
 and re-run `./setup.sh`.
 
+## Claude Code cloud sessions (Linux)
+
+`cloud-setup.sh` is the Linux counterpart of `setup.sh`. The `SessionStart` hook in `.claude/settings.json` runs it
+automatically in cloud sessions (only when `CLAUDE_CODE_REMOTE=true`, so it never fires on a Mac). Leave the cloud
+environment's own setup script empty. Its output goes to `/tmp/cloud-setup.log`.
+
+A cloud session can edit code, run the tests and build graphics. Grading, person cut-outs, OCR boxes and full renders
+need macOS (Apple Vision, Chrome in `/Applications`), so they stay on the Mac. The speech and face models are skipped by
+default. Run `CLOUD_MODELS=1 ./cloud-setup.sh` to download them (needs Full network access). Cloud sessions clone
+from GitHub, so a push is all it takes to update them.
 
 ## Use
 
@@ -76,38 +86,18 @@ Open this folder in Claude Code and ask, for example:
 
 > Edit ~/Movies/talk.mov into a YouTube video with graphics, preset paper studio
 
-The `video-shorts` skill (`.claude/skills/video-shorts/SKILL.md`) runs the whole pipeline, shows you a brief and a
-preview, and asks before the final render. The finished files land in `output/final/<video>/`.
+The `video-shorts` skill (`.claude/skills/video-shorts/SKILL.md`) runs the whole pipeline, shows you a plan and a
+sample, and asks before the final render. The finished files land in `output/final/<video>/`.
 
-The fast path for one vertical take, by hand:
+Every edit starts by copying the take in and transcribing it:
 
 ```bash
-uv run shorts probe ~/Downloads/take.mp4 --job take1
-uv run shorts analyze take1
-uv run shorts init-brief take1      # then fill in output/jobs/take1/brief.json and style.json
-uv run shorts decide take1          # then answer what is pending in output/jobs/take1/resolutions.json
-uv run shorts plan take1
-uv run shorts direct take1          # beats (+ Jev's draft picks, if you have a key); then write output/jobs/take1/visuals.json
-uv run shorts preview take1         # output/temp/jobs/take1/preview.mp4
-uv run shorts render take1          # output/final/take1/final.mp4
-uv run shorts check take1
+uv run shorts probe ~/Downloads/take.mp4 --job take1    # output/jobs/take1/source.mp4 + probe.json
+uv run shorts analyze take1                             # analysis.json: words, sentences, pauses, face, loudness
 ```
 
-Long-form films (HyperFrames compositions) follow `kit/presets/paper_studio/README.md` and `kit/hf/README.md`.
-
-## Jev is optional
-
-Jev (TypeSafe System One) is a fast external model the `shorts` CLI can ask two kinds of question.
-It needs a `TYPESAFE_API_KEY` in `.env`. Without a key everything still works:
-
-| Job | With a Jev key | Without one |
-|---|---|---|
-| Zoom-ins (`shorts decide`): which sentences get a punch-in | Jev answers in about half a second and its picks are applied | the `punch_in:*` questions join Claude's pending list, and Claude picks them with the cut questions (about one sentence in three: hooks, claims, results) |
-| Graphics draft (`shorts direct`): a template per beat, English takes only | Jev drafts a pick per beat with confidences; Claude reviews and overrules | Claude directs from the beats alone (the same path Hinglish takes always use) |
-| Cuts, fillers, pauses, retakes, captions, long-form films | Claude | Claude (Jev never decided these: measured over three videos it was confident on 8 of 102 cut questions) |
-
-So a key buys speed and a first draft; leaving it out costs a few more questions for Claude to answer. `uv run shorts
-doctor` reports the key as optional, and `decide` says `"jev": "off"` when it isn't set.
+Then a Reel follows `kit/reel/README.md` (`uv run python -m kit.reel films/<name> prep|edl|joins|sample|render`), and a
+long-form film follows `kit/presets/paper_studio/README.md` and `kit/hf/README.md`.
 
 ## Where files go
 
@@ -116,7 +106,7 @@ Everything the pipeline generates lands in `output/` (git-ignored), never in `fi
 | Folder | What | Keep? |
 |---|---|---|
 | `output/final/<video>/` | the video(s) to upload, `captions.srt`, posting notes, the final contact sheet | yes |
-| `output/jobs/<take>/` | one recorded take: `source.mp4` (the footage copy), `analysis.json` (transcript), the edit decisions (brief, style, resolutions, edit, visuals) | while you might re-edit it |
+| `output/jobs/<take>/` | one recorded take: `source.mp4` (the footage copy), `probe.json`, `analysis.json` (transcript) | while you might re-edit it |
 | `output/music_usage.json` | which track each video used, so the next videos don't repeat it | yes |
 | `output/temp/` | everything else: audio extracts, whisper output, face tracks, graphics frames, previews, cut A-roll, grades, mixes, raw renders, snapshots, one-off scripts, caches | **delete any time** |
 
@@ -161,17 +151,6 @@ The audio files are not in this repository: their licences (NCS, Mixkit and othe
 ## Tests
 
 ```bash
-uv run pytest            # unit and slow media tests (live Jev tests are off)
+uv run pytest            # unit and slow media tests
 uv run pytest kit/cut    # the cut checker's unit tests
-uv run pytest -m live    # also call the real Jev API (needs a key)
 ```
-
-## Graphics library
-
-```bash
-uv run shorts library              # list templates
-uv run shorts library check        # render every template's example in parallel + checks
-uv run shorts library sheet        # one image with every preview
-```
-
-How to write a template: `docs/graphics.md`.

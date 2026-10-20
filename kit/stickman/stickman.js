@@ -17,7 +17,12 @@
 (function (root) {
   const NS = "http://www.w3.org/2000/svg";
   const RAD = Math.PI / 180;
-  const INK = "#1b1815", PAPER = "#f3eee6", ACC = "#e2562b", MUTE = "#8a8178", OK = "#2f8a5b";
+  // colours and type follow the film's look (kit/hf/core.js HF.look: ink on paper, light ink in a night film), read when a
+  // figure or prop is drawn; without the kit on the page, the paper-studio ink
+  const DEF = { ink: "#1b1815", paper: "#f3eee6", acc: "#e2562b", mute: "#8a8178", ok: "#2f8a5b", card: "#ffffff" };
+  const tok = (k) => (root.HF && root.HF.C && root.HF.C[k]) || DEF[k];
+  const INK = () => tok("ink"), PAPER = () => tok("paper"), ACC = () => tok("acc"), MUTE = () => tok("mute"), OK = () => tok("ok"), CARD = () => tok("card");
+  const FONT = () => (root.HF && root.HF.F && root.HF.F.body) || "Inter, sans-serif";
   // proportions in units (the figure stands ~350 units tall at scale 1)
   const B = { head: 30, neck: 9, torso: 122, upper: 66, fore: 60, thigh: 80, shin: 78, shoulder: 14 };
   const JOINTS = ["torso", "neck", "shL", "elL", "shR", "elR", "hipL", "knL", "hipR", "knR", "x", "lift", "s"];
@@ -92,11 +97,11 @@
       svg = svgEl("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, style: "position:absolute;left:0;top:0;overflow:visible" }, parent);
     }
     const ground = o.ground != null ? o.ground : H * 0.82;
-    const ink = o.color || INK, lw = o.lineWidth || 9;
+    const ink = o.color || INK(), lw = o.lineWidth || 9;
     const g = svgEl("g", { fill: "none", stroke: ink, "stroke-width": lw, "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
     const parts = {};
     ["legL", "legR", "body", "armL", "armR"].forEach((n) => (parts[n] = svgEl("path", {}, g)));
-    parts.head = svgEl("circle", { r: B.head, fill: o.headFill || PAPER }, g);
+    parts.head = svgEl("circle", { r: B.head, fill: o.headFill || PAPER() }, g);
     const front = svgEl("g", {}, svg);                                       // props held in a hand draw above the figure
 
     const start = { ...BASE, x: o.x != null ? o.x : W / 2, s: o.scale || 1 };
@@ -205,7 +210,7 @@
   const props = {
     // a desk seen from the front: top at y, from x to x + w
     desk(svg, x, y, w, h = 150) {
-      const g = svgEl("g", { fill: "none", stroke: INK, "stroke-width": 9, "stroke-linecap": "round" }, svg);
+      const g = svgEl("g", { fill: "none", stroke: INK(), "stroke-width": 9, "stroke-linecap": "round" }, svg);
       svgEl("path", { d: `M${x} ${y} L${x + w} ${y}`, "stroke-width": 11 }, g);
       svgEl("path", { d: `M${x + 24} ${y} L${x + 24} ${y + h} M${x + w - 24} ${y} L${x + w - 24} ${y + h}` }, g);
       return g;
@@ -214,36 +219,36 @@
     monitor(svg, x, y, w, h) {
       const g = svgEl("g", {}, svg);
       const top = y - 46 - h;
-      svgEl("path", { d: `M${x + w / 2} ${y - 46} L${x + w / 2} ${y} M${x + w / 2 - 54} ${y} L${x + w / 2 + 54} ${y}`, stroke: INK, "stroke-width": 9, "stroke-linecap": "round", fill: "none" }, g);
-      svgEl("rect", { x, y: top, width: w, height: h, rx: 18, fill: "#ffffff", stroke: INK, "stroke-width": 9 }, g);
+      svgEl("path", { d: `M${x + w / 2} ${y - 46} L${x + w / 2} ${y} M${x + w / 2 - 54} ${y} L${x + w / 2 + 54} ${y}`, stroke: INK(), "stroke-width": 9, "stroke-linecap": "round", fill: "none" }, g);
+      svgEl("rect", { x, y: top, width: w, height: h, rx: 18, fill: CARD(), stroke: INK(), "stroke-width": 9 }, g);
       const clip = svgEl("clipPath", { id: "smscr" + (++CLIPS) }, g);                // deterministic ids (no Math.random)
       svgEl("rect", { x: x + 14, y: top + 14, width: w - 28, height: h - 28, rx: 8 }, clip);
       const screen = svgEl("g", { "clip-path": `url(#${clip.id})` }, g);
       return { g, screen, x: x + 14, y: top + 14, w: w - 28, h: h - 28 };
     },
     keyboard(svg, x, y, w = 150) {
-      return svgEl("rect", { x, y: y - 14, width: w, height: 14, rx: 5, fill: INK }, svg);
+      return svgEl("rect", { x, y: y - 14, width: w, height: 14, rx: 5, fill: INK() }, svg);
     },
     // held props are drawn around (0, 0) = the hand; pass them to fig.hold()
     cup() {
       const g = document.createElementNS(NS, "g");
-      svgEl("path", { d: "M-16 -26 L16 -26 L12 8 L-12 8 Z", fill: "#fff", stroke: INK, "stroke-width": 7, "stroke-linejoin": "round" }, g);
-      svgEl("path", { d: "M16 -18 Q30 -14 14 0", fill: "none", stroke: INK, "stroke-width": 6, "stroke-linecap": "round" }, g);
-      svgEl("path", { d: "M-6 -36 Q-12 -46 -6 -56 M6 -38 Q0 -48 6 -58", fill: "none", stroke: MUTE, "stroke-width": 4, "stroke-linecap": "round" }, g);
+      svgEl("path", { d: "M-16 -26 L16 -26 L12 8 L-12 8 Z", fill: CARD(), stroke: INK(), "stroke-width": 7, "stroke-linejoin": "round" }, g);
+      svgEl("path", { d: "M16 -18 Q30 -14 14 0", fill: "none", stroke: INK(), "stroke-width": 6, "stroke-linecap": "round" }, g);
+      svgEl("path", { d: "M-6 -36 Q-12 -46 -6 -56 M6 -38 Q0 -48 6 -58", fill: "none", stroke: MUTE(), "stroke-width": 4, "stroke-linecap": "round" }, g);
       return g;
     },
     file(label = "") {
       const g = document.createElementNS(NS, "g");
-      svgEl("path", { d: "M-26 -70 L12 -70 L28 -54 L28 0 L-26 0 Z", fill: "#fff", stroke: INK, "stroke-width": 6, "stroke-linejoin": "round" }, g);
-      svgEl("path", { d: "M-6 -46 L-6 -22 L14 -34 Z", fill: ACC }, g);
-      if (label) svgEl("text", { x: 1, y: 22, "text-anchor": "middle", "font-family": "Inter, sans-serif", "font-weight": 700, "font-size": 18, fill: INK }, g).textContent = label;
+      svgEl("path", { d: "M-26 -70 L12 -70 L28 -54 L28 0 L-26 0 Z", fill: CARD(), stroke: INK(), "stroke-width": 6, "stroke-linejoin": "round" }, g);
+      svgEl("path", { d: "M-6 -46 L-6 -22 L14 -34 Z", fill: ACC() }, g);
+      if (label) svgEl("text", { x: 1, y: 22, "text-anchor": "middle", "font-family": FONT(), "font-weight": 700, "font-size": 18, fill: INK() }, g).textContent = label;
       return g;
     },
     // a box with a lid (the "magic prompt box"); returns { g, lid }
     box(svg, x, y, w = 220, h = 150) {
-      const g = svgEl("g", { stroke: INK, "stroke-width": 9, "stroke-linejoin": "round" }, svg);
-      svgEl("rect", { x, y: y - h, width: w, height: h, rx: 10, fill: "#fff" }, g);
-      const lid = svgEl("rect", { x: x - 12, y: y - h - 30, width: w + 24, height: 30, rx: 8, fill: ACC }, g);
+      const g = svgEl("g", { stroke: INK(), "stroke-width": 9, "stroke-linejoin": "round" }, svg);
+      svgEl("rect", { x, y: y - h, width: w, height: h, rx: 10, fill: CARD() }, g);
+      const lid = svgEl("rect", { x: x - 12, y: y - h - 30, width: w + 24, height: 30, rx: 8, fill: ACC() }, g);
       return { g, lid };
     },
   };
@@ -255,31 +260,31 @@
     const pos = svgEl("g", { transform: `translate(${x} ${y}) scale(${size})` }, svg);
     const g = svgEl("g", { "stroke-linecap": "round", "stroke-linejoin": "round" }, pos);
     if (kind === "exclaim") {
-      svgEl("path", { d: "M0 -60 L0 -14", stroke: ACC, "stroke-width": 14, fill: "none" }, g);
-      svgEl("circle", { cx: 0, cy: 8, r: 8, fill: ACC }, g);
+      svgEl("path", { d: "M0 -60 L0 -14", stroke: ACC(), "stroke-width": 14, fill: "none" }, g);
+      svgEl("circle", { cx: 0, cy: 8, r: 8, fill: ACC() }, g);
     } else if (kind === "question") {
-      svgEl("path", { d: "M-18 -44 Q-18 -66 2 -66 Q22 -66 22 -48 Q22 -34 4 -26 L4 -10", stroke: ACC, "stroke-width": 12, fill: "none" }, g);
-      svgEl("circle", { cx: 4, cy: 10, r: 7, fill: ACC }, g);
+      svgEl("path", { d: "M-18 -44 Q-18 -66 2 -66 Q22 -66 22 -48 Q22 -34 4 -26 L4 -10", stroke: ACC(), "stroke-width": 12, fill: "none" }, g);
+      svgEl("circle", { cx: 4, cy: 10, r: 7, fill: ACC() }, g);
     } else if (kind === "sweat") {
-      svgEl("path", { d: "M0 -34 Q16 -10 14 2 Q12 16 0 16 Q-12 16 -14 2 Q-16 -10 0 -34 Z", fill: "#ffffff", stroke: INK, "stroke-width": 5 }, g);
+      svgEl("path", { d: "M0 -34 Q16 -10 14 2 Q12 16 0 16 Q-12 16 -14 2 Q-16 -10 0 -34 Z", fill: CARD(), stroke: INK(), "stroke-width": 5 }, g);
     } else if (kind === "spark") {
-      svgEl("path", { d: "M0 -40 L9 -9 L40 0 L9 9 L0 40 L-9 9 L-40 0 L-9 -9 Z", fill: ACC }, g);
+      svgEl("path", { d: "M0 -40 L9 -9 L40 0 L9 9 L0 40 L-9 9 L-40 0 L-9 -9 Z", fill: ACC() }, g);
     } else if (kind === "shock") {
-      svgEl("path", { d: "M-52 -40 L-30 -22 M0 -62 L0 -34 M52 -40 L30 -22", stroke: ACC, "stroke-width": 9, fill: "none" }, g);
+      svgEl("path", { d: "M-52 -40 L-30 -22 M0 -62 L0 -34 M52 -40 L30 -22", stroke: ACC(), "stroke-width": 9, fill: "none" }, g);
     } else if (kind === "bulb") {
-      svgEl("path", { d: "M-20 0 Q-34 -22 -26 -40 Q-14 -62 0 -62 Q14 -62 26 -40 Q34 -22 20 0 Z", fill: "#fff6d8", stroke: ACC, "stroke-width": 7 }, g);
-      svgEl("path", { d: "M-14 12 L14 12 M-10 24 L10 24", stroke: INK, "stroke-width": 7, fill: "none" }, g);
+      svgEl("path", { d: "M-20 0 Q-34 -22 -26 -40 Q-14 -62 0 -62 Q14 -62 26 -40 Q34 -22 20 0 Z", fill: "#fff6d8", stroke: ACC(), "stroke-width": 7 }, g);
+      svgEl("path", { d: "M-14 12 L14 12 M-10 24 L10 24", stroke: INK(), "stroke-width": 7, fill: "none" }, g);
     } else if (kind === "check") {
-      svgEl("circle", { r: 34, fill: OK }, g);
+      svgEl("circle", { r: 34, fill: OK() }, g);
       svgEl("path", { d: "M-15 1 L-4 12 L17 -11", stroke: "#fff", "stroke-width": 8, fill: "none" }, g);
     } else if (kind === "cross") {
-      svgEl("circle", { r: 34, fill: ACC }, g);
+      svgEl("circle", { r: 34, fill: ACC() }, g);
       svgEl("path", { d: "M-12 -12 L12 12 M12 -12 L-12 12", stroke: "#fff", "stroke-width": 8, fill: "none" }, g);
     } else if (kind === "zz") {
-      svgEl("text", { x: 0, y: 0, "font-family": "Inter, sans-serif", "font-weight": 800, "font-size": 44, fill: MUTE }, g).textContent = "z z";
+      svgEl("text", { x: 0, y: 0, "font-family": FONT(), "font-weight": 800, "font-size": 44, fill: MUTE() }, g).textContent = "z z";
     }
     return g;
   }
 
-  root.Stickman = { create, drive, props, emote, POSES, LOOPS, COLORS: { INK, PAPER, ACC, MUTE, OK }, BONES: B };
+  root.Stickman = { create, drive, props, emote, POSES, LOOPS, COLORS: { INK: DEF.ink, PAPER: DEF.paper, ACC: DEF.acc, MUTE: DEF.mute, OK: DEF.ok }, BONES: B };
 })(typeof window !== "undefined" ? window : globalThis);

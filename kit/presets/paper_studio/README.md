@@ -1,5 +1,11 @@
 # preset_paper_studio
 
+> **Read first, every edit:** `kit/refs/OWNER_DEFAULTS.md`, the owner's standing taste. It holds in every preset; this
+> file can be stricter, never plainer. **Before the template is written, the planning gate:** `kit/refs/SCENES.md` →
+> `visual_plan.json` → `python3 kit/hf/plan_check.py visual_plan.json` (0 errors). Pick the components from
+> `kit/hf/registry.json`, starting with `python3 kit/hf/tools/registry.py --unused`. After the build,
+> `kit/qa/precheck.mjs` must show 0 HIGH, ambition section included (OWNER_DEFAULTS §8).
+
 The look and workflow of **"I Don't Use a Video Editor. Claude Edits My Videos"** (2026-10-02), the author's first approved long-form edit.
 
 When the user says **"use preset_paper_studio"** (or "paper studio", or "the how-i-edit style"), follow this file from top to bottom. It produces:
@@ -119,7 +125,7 @@ Test before a full run: `python3 kit/look/grade.py clip.mp4 out.mp4 --test=5,40,
 - Text: rises word by word, 0.7 s `expo.out`.
 - Inserts: rise in over 0.55 s.
 - Banned: bounce or back eases, glitch, RGB split, shader transitions.
-- Keep holds moving. A slow linear push on anything held longer than about 0.6 s keeps QA's freeze check quiet.
+- Holds: a slow linear push suits this calm look, but a shot the viewer reads may hold still; pass precheck's `--holds-out` to `qa.py --holds` so a readable still counts as a hold (EDITING.md §6, 2026-10-10).
 
 ### Scene components and planning (from v1.2)
 

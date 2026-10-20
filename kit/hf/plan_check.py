@@ -5,7 +5,12 @@
 Checks: required fields and goals, explanation types, that each technique exists (kit/hf/registry.json or a
 kit/graphics template) and explains the passage's type, ratio support, fallbacks (present and valid), on-screen time
 against each component's limits, stickman budget (2-4 moments, <= 5 s, never back to back), runs of the same technique,
-words-only share, and that listed assets exist. `--key` prints a cache key over the plan, the versions of the
+words-only share, and that listed assets exist. Since 2026-10-20 (kit/refs/AUDIT_2026-10-20.md) also: a technique whose
+registry 'looks' don't include the plan's preset (it needs restyling), too few distinct techniques for the length (the
+same bar as precheck's ambition section: Reels 4, long-form 2 a minute, 8-12) and one box layout over 35 % of the time.
+A passage may set "music": "drop" | "stop" | "riser" | "turn" (where the music changes with the story; kit/film/mix.py
+places a MUSIC bed's drop on it with drop="auto", at=<the passage's moment>); a plan of 45 s or more with none is
+warned, and more than 3 stops. `--key` prints a cache key over the plan, the versions of the
 components it uses, the kit files, the preset and the output settings.
 Exit 0 = clean, 2 = warnings only, 3 = errors.
 """
@@ -18,7 +23,13 @@ KIT = Path(__file__).resolve().parents[1]
 TYPES = {"process", "comparison", "quantity", "relationship", "story", "mechanism", "chronology", "analogy", "instruction", "code",
          "conversation", "definition", "emphasis", "proof", "structure", "ask"}
 NEEDS_FALLBACK = {"screen", "code", "terminal", "diagram", "stickman"}
-WORDS_ONLY = {"words", "pill", "side"}
+BOX_SHOWS = {"face", "punch", "beside", "aside", "hero", "graphic"}             # HF.box.direct beats (kit/refs/MOTION.md §3)
+WORDS_ONLY = {"words", "pill", "side"}                                         # + the registry's words_only ids
+MUSIC = {"drop", "stop", "riser", "turn"}      # a passage's music moment (OWNER_DEFAULTS §4; kit/film/mix.py, HF.music)
+BLUEPRINTS = {"prompt-type-submit-generate", "agent-progress-theater", "cursor-ui-demo", "transcript-scroll-artifact-reveal",
+              "camera-journey", "spatial-pan-stations", "zoom-out-workspace-reveal", "dataviz-countup", "comparison-split",
+              "kinetic-type-beats", "ticker-takeover", "fixed-anchor-cycle", "typewriter-reveal", "overwhelm-surround",
+              "titlecard-reveal"}                       # a passage's arc (kit/refs/SCENES.md §8)
 
 
 def registry() -> dict:
@@ -27,7 +38,8 @@ def registry() -> dict:
     hf = json.loads((KIT / "hf/registry.json").read_text())
     for cid, c in hf["components"].items():
         reg[cid] = {"source": "kit/hf", "explains": c.get("explains", []), "ratios": [r.split(" ")[0] for r in c.get("ratios", [])],
-                    "fallback": c.get("fallback"), "timing": c.get("timing", {}), "version": c.get("version", "1")}
+                    "fallback": c.get("fallback"), "timing": c.get("timing", {}), "version": c.get("version", "1"),
+                    "looks": c.get("looks", []), "words_only": c.get("words_only", False)}
     for meta in sorted((KIT / "graphics").glob("*/meta.json")):
         m = json.loads(meta.read_text())
         if m.get("internal"):
@@ -64,6 +76,8 @@ def check(plan_path: Path) -> tuple[list[str], list[str], dict]:
     if not ps:
         errs.append("no passages")
     stick, last, run, words_only = [], None, 0, 0
+    look = (plan.get("preset") or "").replace("preset_", "")              # the plan's look (registry 'looks' use these names)
+    used, layout, t_end = set(), {}, 0.0
     for p in ps:
         pid = p.get("id", "?")
         for f in ("id", "goal", "type", "technique", "beats"):
@@ -71,6 +85,16 @@ def check(plan_path: Path) -> tuple[list[str], list[str], dict]:
                 errs.append(f"{pid}: missing '{f}'")
         if "words" not in p and "t" not in p:
             errs.append(f"{pid}: needs 'words' [first, last] or 't' [a, b]")
+        if p.get("blueprint") is not None and p["blueprint"] not in BLUEPRINTS:
+            warns.append(f"{pid}: blueprint '{p['blueprint']}' is not in kit/refs/SCENES.md §8")
+        if p.get("music") is not None and p["music"] not in MUSIC:
+            errs.append(f"{pid}: music '{p['music']}' is not one of {sorted(MUSIC)}")
+        bx = p.get("box")                                    # the speaker box's beat (kit/refs/MOTION.md §3)
+        if bx is not None:
+            if not isinstance(bx, dict) or bx.get("show") not in BOX_SHOWS:
+                errs.append(f"{pid}: box needs {{show: one of {sorted(BOX_SHOWS)}}}, got {bx!r}")
+            elif bx["show"] in ("beside", "aside") and bx.get("side") not in ("left", "right", "top", "bottom"):
+                errs.append(f"{pid}: box '{bx['show']}' needs side: where the content sits (left/right, or top/bottom in 9:16)")
         ty, te = p.get("type"), p.get("technique")
         if ty and ty not in TYPES:
             errs.append(f"{pid}: unknown type '{ty}' (one of {sorted(TYPES)})")
@@ -80,6 +104,9 @@ def check(plan_path: Path) -> tuple[list[str], list[str], dict]:
             continue
         if not c:
             continue
+        used.add(te)
+        if look and c.get("looks") and look not in c["looks"]:
+            warns.append(f"{pid}: '{te}' has only been used in {'/'.join(c['looks'])}, not {look}: check it renders in this look, or restyle it")
         if ty in TYPES and c["explains"] and ty not in c["explains"]:
             warns.append(f"{pid}: '{te}' isn't listed for '{ty}' (it explains {c['explains']}); check kit/refs/SCENES.md §2")
         if c["ratios"] and ratio not in c["ratios"]:
@@ -93,6 +120,10 @@ def check(plan_path: Path) -> tuple[list[str], list[str], dict]:
         sp = span(p, words)
         if sp:
             dur = sp[1] - sp[0]
+            t_end = max(t_end, sp[1])
+            if isinstance(bx, dict) and bx.get("show"):
+                k = bx["show"] + (f" {bx['side']}" if bx.get("side") else "")
+                layout[k] = layout.get(k, 0.0) + dur
             mn, mx = c["timing"].get("min"), c["timing"].get("max")
             if mn and dur < mn - 0.05:
                 warns.append(f"{pid}: {te} on screen {dur:.1f} s, under its {mn} s minimum")
@@ -115,7 +146,7 @@ def check(plan_path: Path) -> tuple[list[str], list[str], dict]:
         if run >= 3:
             warns.append(f"{pid}: '{te}' {run} passages in a row; vary it unless it's one developing diagram")
         last = te
-        words_only += te in WORDS_ONLY
+        words_only += te in WORDS_ONLY or bool(c.get("words_only"))
         if not p.get("why"):
             warns.append(f"{pid}: no 'why' (how this visual helps the viewer)")
     try:                                                                    # looks per passage (kit/refs/SCENES.md §6)
@@ -143,6 +174,21 @@ def check(plan_path: Path) -> tuple[list[str], list[str], dict]:
     for k in range(1, len(ps)):
         if ps[k].get("technique") == "stickman" and ps[k - 1].get("technique") == "stickman":
             errs.append(f"{ids[k - 1]} and {ids[k]}: stickman moments back to back")
+    runtime = float(plan.get("total") or t_end)
+    if runtime:
+        need = 4 if runtime < 120 else min(12, max(8, round(2 * runtime / 60)))
+        if len(used) < need:
+            warns.append(f"{len(used)} distinct techniques for {runtime / 60:.1f} min (want {need}): kit/hf/registry.json has "
+                         f"{sum(1 for c in reg.values() if c['source'] == 'kit/hf')}; `python3 kit/hf/tools/registry.py --unused` lists the ones no film has tried")
+        for k, v in layout.items():
+            if v / runtime > 0.35:
+                warns.append(f"the box is '{k}' for {round(100 * v / runtime)} % of the time (max 35 %): vary it (kit/refs/SCENES.md §7)")
+    mus = [p.get("music") for p in ps if p.get("music")]
+    if runtime and runtime >= 45 and not mus:
+        warns.append("no passage plans a music moment: the music should change with the story (a drop on the reveal, a stop "
+                     "on the punchline, a riser before the payoff): set 'music' on 2-4 passages (OWNER_DEFAULTS §4)")
+    if mus.count("stop") > 3:
+        warns.append(f"{mus.count('stop')} music stops planned (S.quiet: 2-3 a video)")
     if ps and words_only / len(ps) > 0.4:
         warns.append(f"{words_only}/{len(ps)} passages are words-only; show the thing instead (SCENES.md §3)")
     return errs, warns, plan

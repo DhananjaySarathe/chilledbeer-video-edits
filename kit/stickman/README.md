@@ -4,7 +4,7 @@ An ink-line stick figure for HyperFrames compositions, drawn to sit inside the `
 
 ![pose library](poses.png)
 
-Demo: `stickman_demo.mp4` / `stickman_demo.gif` (6 s, "2 days of work… gone."), with source in `demo/index.html`.
+Demo source: `demo/index.html` (6 s, "2 days of work… gone.") and `demo2/`; render them with the commands below.
 
 ## When to use it (the rule)
 
@@ -58,7 +58,7 @@ The pose is a pure function of time: keys and loops are data, and `drive()` adds
 ```
 sh kit/stickman/build.sh                      # copies the rig, gsap and fonts into sheet/ and demo/
 cd kit/stickman/sheet && npx hyperframes snapshot --at 0.5 --no-end --describe false -o out   # pose sheet
-cd kit/stickman/demo && npx hyperframes render -o ../stickman_demo.mp4 --fps 30 --quality delivery
+cd kit/stickman/demo && npx hyperframes render -o out/stickman_demo.mp4 --fps 30 --quality delivery
 ```
 
 When adding a pose: add it to `POSES`, rebuild the sheet, and look at it. Arms raised past about 140° pass behind the head, and the inward forearms of `type` and `holdOut` cross if they're folded past about 60–80°.

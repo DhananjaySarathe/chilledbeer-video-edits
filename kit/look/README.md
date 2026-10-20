@@ -5,7 +5,7 @@ Everything here is local and free: numpy, OpenCV, ffmpeg, plus Apple Vision for 
 | File | What it does |
 |---|---|
 | `grade.py` | grades a clip: measured tone targets → a soft key light that follows the face → the look's colour (LUT) → halation, sharpening, grain. `--look=name`, `--looks=switches.json` (looks per scene, with "lights dim" fades), `--sheet=<t>` (one frame in every look, measured), `--test=` (before/after) |
-| `looks.py` | the looks (`LOOKS`): `natural` (the channel's look, v2), `bright`, `cinematic`, `moody`, `film`, `noir`, plus `natural_v1` (the old grade). `bake` exports a look as a `.cube`; `match` makes a look from a reference frame (Monge-Kantorovich colour transfer); `switches` turns plan looks into a `--looks` file |
+| `looks.py` | the looks (`LOOKS`): `natural` (the channel's look, v2), `bright`, `cinematic`, `moody`, `film`, `noir`. `bake` exports a look as a `.cube`; `match` makes a look from a reference frame (Monge-Kantorovich colour transfer); `switches` turns plan looks into a `--looks` file |
 | `scopes.py` | waveform + vectorscope (with the skin-tone line) + the numbers: black and white points, clipping, skin luma, hue and saturation (on the face region), wall level and colour cast. `qa`: the look v2 pass/warn table for any graded clip |
 | `v2.py`, `faces.py` | look v2 (`grade.py --v2`, below): per-shot balance from the face, sigmoid tone curve, subtractive saturation, skin secondaries, halation, grain. `faces.py`: YuNet face detection, the skin region scopes read, face tracks |
 | `luts/paper_studio_*.cube` | each look's colour stage as a 33³ LUT (works in Resolve, Premiere, ffmpeg `lut3d`). The light stage (tone targets, key light, vignette) is measured per clip and spatial, so it lives in `grade.py`, not in the LUT |
@@ -22,7 +22,7 @@ python3 kit/look/grade.py <take> sheet.jpg --sheet=<t> --track=<take>.face.json 
 
 ## How the looks were tuned (the numbers matter more than the eye)
 
-- **Skin**: the hue is measured on the cheeks and forehead from the head track, not by a skin-colour mask (a mask shifts with the grade, so it lies). Keep the hue within about ±4° of the source's own, and saturation between 0.09 and 0.14. `natural_v1` was 0.149, which read slightly orange; v2 is 0.132.
+- **Skin**: the hue is measured on the cheeks and forehead from the head track, not by a skin-colour mask (a mask shifts with the grade, so it lies). Keep the hue within about ±4° of the source's own, and saturation between 0.09 and 0.14. The v1 grade was 0.149, which read slightly orange; v2 is 0.132.
 - **Filmic curves**: AgX (Sobotka, after MrLixm/AgXc) is in `looks.agx()`, but it is made for scene-linear camera data. On phone Rec.709 footage it pins whites near 0.75, so the looks use monotone S-curves on display luminance instead.
 - **Teal and orange**: done by tinting only the low-chroma colours (walls, greys) cool, so skin keeps its warmth. Shadow tints alone turned the cream wall yellow-green.
 - **The dim room**: the tone targets put the wall near the face's level (moody: wall 0.28, skin 0.40), and the key light keeps the face lit. It's a lamp-lit room, not a darker exposure.
@@ -36,7 +36,8 @@ The looks' tone targets assume the channel's cream wall. For another room pass a
     python3 kit/look/grade.py cut.mp4 graded.mp4 --track=face.json --room=shelf --matte=<mattes dir> --looks=looks.json
 
 - `--room=<name>` (`looks.ROOMS`): per-look light targets, per-look colour tweaks and the portrait background. `shelf` is
-  a bookshelf room whose background (~0.45 luma) is as bright as the face.
+  a bookshelf room whose background (~0.45 luma) is as bright as the face. `cafe` (2026-10-18, films/reverse-engineer): a
+  bright, busy café (stone, pendant lamps, a lit display case) set back, defocused and calmed, v2 looks only.
 - `--matte=<dir>`: person mattes (`kit/bin/personseg <frames> <out> --mask`, files f00001.png…) for **portrait mode**:
   the room is defocused with a normalised masked blur and an eroded matte (no halo), and calmed (`bg.sat`). Darkening
   the room is done with light (tone + key), not the matte: matte-based darkening drew a rim (hard) or an aura (soft).
@@ -58,6 +59,10 @@ python3 kit/look/grade.py cut.mp4 sheet.jpg --v2 --sheet=12.5 --track=... --room
 python3 kit/look/scopes.py qa graded.mp4 --faces=cut.mp4 --matte=<mattes> --every=1     # pass/warn table (any graded clip)
 python3 kit/look/looks.py bake natural out.cube --v2 [--room=shelf]                     # v2 colour as a LUT (Resolve etc.)
 ```
+
+`GRADE_V2_SET="vignette=0,bg_stops=0"` (2026-10-20) sets any v2 number last, over the look and the room. It is read
+from the environment, so the worker processes get it. kit/film's grade step uses `vignette=0` and no matte by default:
+the owner's room stays as shot (OWNER_DEFAULTS §2, no vignette, dimming or blur).
 
 `--shots=t1,t2` splits the clip into shots (each gets its own balance; default one shot), `--balance=<out>.balance.json`
 reuses an earlier balance (written next to every v2 output, like `--levels`), `--reel` is the Reels/Shorts finish.
@@ -107,3 +112,10 @@ gradients, so keep grain on for long-form.
 Speed (1080p, M1 Pro, 8 workers, shared machine): v2 ~0.25 s per frame in one process (old ~0.30-0.45), 9 fps for the
 10 s clip vs 4.4 fps for the old engine with the same pool (frames now stream through a bounded window, so decode,
 grade and encode overlap; one OpenCV thread per worker).
+
+## Slow motion: `kit/bin/vtinterp` (Apple's ML frame interpolation)
+
+`kit/hf/tools/vtinterp.m` (build line at its top) wraps VideoToolbox's `VTFrameRateConversion` (macOS 15.4+, quality
+mode). It reads rgb24 frames and a plan of `i phase` lines (one per output frame: phase 0 = frame i as is, otherwise the
+in-between frame at that phase) and writes rgb24 frames. 4x slow motion of a 1080x1920 squash dive (racquet, ball,
+lunging legs) came out clean, about 0.1 s per new frame. First used by films/squash-story/reel.py (speed ramps + a freeze).

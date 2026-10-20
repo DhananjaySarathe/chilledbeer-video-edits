@@ -31,6 +31,7 @@ Look v2 (opt-in, kit/look/v2.py; the same looks, rooms, mattes, --looks plans, -
     ... --reel                          Reels/Shorts finish: lifted shadows (+0.02), half grain, gentler vignette
 """
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -403,14 +404,16 @@ def main():
         return
     dec = subprocess.Popen(["ffmpeg", "-v", "error", "-i", str(src), "-an", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
-                            "-c:v", "libx264", "-crf", "13", "-preset", "slow", "-tune", "film", "-g", str(fps), "-pix_fmt", "yuv420p",
+                            "-c:v", "libx264", "-crf", "13", "-preset", os.environ.get("GRADE_PRESET", "slow"), "-tune", "film", "-g", str(fps), "-pix_fmt", "yuv420p",
                             "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-movflags", "+faststart", str(out)], stdin=subprocess.PIPE)
 
     # frames go to the pool through a bounded window (an unbounded imap would decode the whole clip into memory and
     # swap): decoding, grading and encoding overlap, and frames are written in order
     from collections import deque
     pending, n, i = deque(), 0, 0
-    with Pool(8, initializer=_worker_init) as pool:
+    # GRADE_WORKERS (default 8) / GRADE_PRESET (x264, default slow). At 4K the encoder was the bottleneck (2026-10-10:
+    # 12 workers sat at 25-43 % CPU behind -preset slow); the graded cut is an intermediate, so veryfast is fine for it
+    with Pool(int(os.environ.get("GRADE_WORKERS", 8)), initializer=_worker_init) as pool:
         while True:
             buf = dec.stdout.read(W * H * 3)
             if len(buf) < W * H * 3:

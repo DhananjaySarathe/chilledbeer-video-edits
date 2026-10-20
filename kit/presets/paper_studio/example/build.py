@@ -95,7 +95,8 @@ def build():
     D = {"total": EDL["total"], "launch": EDL["launch"], "pieces": EDL["pieces"], "words": EDL["words"],
          "tiles": tiles, "code": code_lines, "doc": doc_lines}
     html = (HERE / "src/template.html").read_text()
-    html = html.replace("/*DATA*/", "const D = " + json.dumps(D) + ";").replace("__TOTAL__", f"{EDL['total']}")
+    html = html.replace("/*DATA*/", "const D = " + json.dumps(D) + ";").replace("__TOTAL__", f"{EDL['total']}")\
+        .replace("__HANDLES__", "   ·   ".join(json.loads((ROOT / "kit/brand.json").read_text())["end_card"]))   # handles: kit/brand.json
     talk1 = EDL["talk_end"]
     html = html.replace("<!--AROLL-->", f'<video id="aroll" class="clip" src="{AROLL}" muted playsinline data-start="0" '
                                          f'data-duration="{talk1:.3f}" data-media-start="0" data-track-index="2"></video>')

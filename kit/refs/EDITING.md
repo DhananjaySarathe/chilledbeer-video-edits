@@ -13,16 +13,20 @@ clash with a measured preference of the owner, the owner wins (music ~12 dB unde
 | 1 | Glossary pass | caption/term fixes | fix every product/model name first (whisper hears "Grok" as "Clock"); ASR words under 0.7 confidence get a second look |
 | 2 | Reference (if the user names a style) | style notes: cuts/min per section, shot sizes, caption spec, palette, audio levels | every metric filled or marked n/a |
 | 3 | Brief + beat sheet ⏸ | promise, audience, target length, hook, beats mapped to word ids; for a Reel, the hook plan (3 scored candidates, the pick and why, §4) | every beat maps to real words; the hook sits in 0–3 s (Shorts) or the first 20 s (long-form) and passes §4's musts |
-| 4 | Scene plan | per beat: layout, shot size, graphic, sfx | slideshow risk (below) under 3; no layout on more than 60 % of beats; text-only cards on at most 40 % |
+| 4 | Scene plan | per beat: its purpose (premise, proof, action, comparison, explanation, friction, reaction, cost, limitation, payoff), then the evidence, layout, shot size, graphic, sfx, music (§11) | slideshow risk (below) under 3; no layout on more than 60 % of beats; text-only cards on at most 40 % |
 | 5 | Sample ⏸ (new format or new style only) | 10–15 s: the hook + one typical beat, with real audio | same QA as the final |
 | 6 | Build + render | HyperFrames composition (cut-out from `kit/look/cutout.py`) | `kit.cut.cutcheck` on the edit list exits 0/2 (every REVIEW judged) before building; `npx hyperframes lint` clean, snapshots looked at |
-| 7 | QA | `python3 kit/qa/qa.py final.mp4 --cuts=... --expect-duration=...`, `kit.cut.cutcheck --media=final.mp4`, `kit/look/scopes.py qa` | exit 0 (PASS) or 2 (WARN, listed for the user); never deliver an exit 3 |
+| 7 | QA | `node kit/qa/precheck.mjs index.html --holds-out=holds.json` on the page, then `python3 kit/qa/qa.py final.mp4 --cuts=... --expect-duration=... --holds=holds.json,cues.holds.json`, `kit.cut.cutcheck --media=final.mp4`, `kit/look/scopes.py qa` | exit 0 (PASS) or 2 (WARN, listed for the user); never deliver an exit 3 |
 | 8 | Fresh critic | `kit/qa/CRITIC.md` | every critic finding FIXED or listed |
 | 9 | Fix loop | whitelist fixes only (§8) | at most 3 fix-and-render rounds, then ship with the open items listed |
 | 10 | Deliver ⏸ | video + captions.srt + notes + the open-item list | — |
 
 ## 2. Cutting talking heads
 
+- **Where an edge goes is measured, not padded (2026-10-10).** `kit/cut/edges.py` (and `kit.reel joins`) put each edge
+  on the voice envelope: the in-point before the breath that starts the word, the out-point after the word's last
+  sound has decayed, and a join that has no real quiet stays continuous. That supersedes the fixed paddings below,
+  which are kept only as a sanity range for a reviewer. Never insert silence inside a breath.
 - **Cut from word boundaries, not raw whisper times.** Whisper's word end times run 0.1–0.4 s late.
   - Confirm each edge with a 50 ms RMS envelope of the cleaned voice.
   - Snap cuts to the frame grid so a cut only ever shrinks: the cut start rounds up, the cut end rounds down.
@@ -150,7 +154,11 @@ The owner's rule (2026-10-05): every Reel needs an awesome hook, designed for th
   - Graphics live in one `.world` wrapper that keeps breathing (scale 1.00 → 1.04–1.06, about 0.5 %/s, running past each shot's end).
   - Real shot-size changes take 0.7–0.9 s with `power2.inOut`.
   - A persistent subject (the speaker or the hero object) is on screen for 60 % or more of the runtime.
-- **Nothing still for more than 0.6 s** (end card excepted), and no more than 1 s of frozen time per 30 s. `qa.py` enforces both.
+- **A still with nothing to read is dead air; a still the viewer is reading is a hold (2026-10-10).** No more than 1 s
+  of frozen time with nothing readable per 30 s (`qa.py`). Readable text on screen, a focus on real evidence or a
+  declared hold (`S.hold`, `layer(..., { read: true })`) makes a still a hold: `precheck.mjs --holds-out` +
+  `qa.py --holds` accept it as long as it doesn't outlast its content. Don't add float, drift or wobble to pass the
+  check; that was the old rule ("nothing still for more than 0.6 s") and it pushed the edits toward decoration.
 - **Easing:**
   - entrances 0.7–1.0 s `power4.out` (per character: scale 1.45 → 1, blur 30 → 0);
   - exits 0.35–0.5 s `power2.in`;
@@ -214,10 +222,26 @@ The owner's rule (2026-10-05): every Reel needs an awesome hook, designed for th
 
   A hit 3–5 dB over the local voice level reads as punchy; a hit level with a quiet stretch is buried.
 - **Effect use:**
+  - a sound where something happens that matters (a result lands, a click causes the next shot, a stamp, a section
+    change), not on every landing or every word; `kit/audio/mix.py` thins small UI cues to this budget (none within
+    0.8 s of another cue, at most 2 in any 10 s); a cue that carries meaning is sent with `keep` (`K.sfx(n, t, db, true)`);
   - 6–12 subtle SFX per minute, rotating 2–3 variants of each;
   - whooshes only at section cuts; each hit on its exact word;
   - a whoosh leads into an impact for a text slam; one big swell per video.
 - **Sources:** no YouTube-ripped memes (Content ID). Use only the kit library, whose licences are in `kit/music/CREDITS.md`.
+- **A cue's time is when it is heard (2026-10-11).** Pass the moment of the event (a card lands, a click, the middle
+  of a wipe); `kit/audio/mix.py` shifts each file so its attack (UI sounds, impacts) or its peak (whooshes) lands
+  there, measured from the file. Exception: a riser starts on its cue and builds to the moment after it. The
+  paper-studio preset's own `audio.py` keeps the old file-start placement. Fallback: `align: "start"` on a cue, or
+  `mix(..., align=False)`.
+- **Music on the story (2026-10-20):** plan where the music turns: `"music": "drop" | "stop" | "riser" | "turn"` on
+  2-4 passages of visual_plan.json (plan_check warns when a plan of 45 s or more has none). Place drops from the
+  music map instead of measuring them (kit/film/mix.py: `drop="auto", at="w<id>"`); every bed starts on a downbeat.
+  In the page, `HF.music.snap(t)` lands a card on the beat the eye still reads as in sync (≤100 ms early, ≤40 ms late),
+  `HF.music.turns()` lists the turns to land reveals on; chapter cards and camera whips snap by themselves.
+- **Quiet moments (2026-10-10):** a price, a failure, a reaction or a verdict can land on the voice alone. `S.quiet(a, b)`
+  takes the music out (or `{ depth: -10 }` down) with 0.35 s ramps; at most 2–3 a video, never under the hook's first
+  3 s. If the music needs to resolve, end the bed on that moment instead of cutting it mid-phrase.
 
 ## 8. QA, the critic and the fix loop
 
@@ -226,7 +250,7 @@ The owner's rule (2026-10-05): every Reel needs an awesome hook, designed for th
 - **Confirming a finding:**
   - confirm each one in two ways (frames, waveform, loudness stats, transcript) before acting;
   - for a borderline seam, re-transcribe only a 5.5 s window around it and ask whether the word is there, not how long it is.
-- **Fresh critic** (`kit/qa/CRITIC.md`): a new agent that gets only the render, the brief and the previous ledger, never my reasoning or my list of fixes. It marks earlier findings FIXED, PARTLY or STILL PRESENT and looks for regressions. On one reported project the builder's own checks missed 28 % frozen footage that critics then found.
+- **Fresh critic** (`kit/qa/CRITIC.md`): run it on the 1080p draft render (about 3.5 min for 5 min), never on a 4K render: 4K is rendered once, after the draft passes. A new agent that gets only the render, the brief and the previous ledger, never my reasoning or my list of fixes. It marks earlier findings FIXED, PARTLY or STILL PRESENT and looks for regressions. On one reported project the builder's own checks missed 28 % frozen footage that critics then found.
 - **Self-fix whitelist** (anything else goes to the user with frames and timecodes):
   - nudge a cut by up to 500 ms;
   - trim or extend a clip by up to 500 ms;
@@ -308,4 +332,53 @@ Old videos are not re-edited. The researched numbers live in each module's READM
   - The scribble outline gets 2–4 s on a hook or opinion line.
   - Marker notes: 1–4 marks, each landing on its spoken word, never on the face.
   - Collage: one comparison or evidence beat of 5–8 s.
+
+## 11. Evidence the viewer can read (2026-10-10, kit/refs/RESEARCH.md)
+
+What the reference study found (Ali Abdaal, Mrwhosetheboss, Cleo Abram, Varun Mayya) against our published work: they
+show the real thing big enough to read and keep earlier results on screen; ours often showed small mock cards on a large
+empty pastel field and, in Shorts, grey placeholder lines where the payoff should be. The rules:
+
+- **Readable on a phone.** Evidence text (UI, code, prompts, numbers) is drawn at 32 px or more on 16:9 and 36 px or more
+  on 9:16, measured after every scale (`precheck.mjs` "small"). A card built at UI size is fine while it lands; before
+  the viewer must read it, zoom in (`S.focus`) or build it bigger. Exceptions: corner chrome, kickers (`.lbl`), window
+  title bars and anything marked `data-decor`. Fallback when a screenshot can't be read even zoomed: crop to the one
+  line that matters and say the rest.
+- **Time to read.** A block of 4+ words that isn't spoken type stays up 0.6 s + 0.24 s a word (precheck "read"). Spoken
+  type (`say()`) is exempt: the voice reads it.
+- **Focus on the line being talked about.** `S.focus(L, card, { at, until, line, click })`: the scene zooms so the card
+  fills ~78 % of the free part of the frame, the line gets a highlight, the other rows dim; `click` brings a pointer in
+  first (the action causes the zoom). Use it on real screenshots, code and model output; pair it with a `graphic` or
+  `aside` beat so the box isn't over the target.
+- **Keep results on screen while they accumulate.** For tests and comparisons, `S.scoreboard(...)`: rows stay, each
+  result lands in its row on the word that says it, the winner is marked at the end. Values are only what he said or
+  showed.
+- **No placeholder as payoff.** Grey skeleton lines may tease a result that is still coming; the payoff shows the real
+  content (his words, a screenshot, the actual output). If the real output isn't available, ask for a screenshot or
+  show the spoken words; never invent it.
+- **Choose by what the moment needs:** relationships → a diagram built in causal order; differences → a comparison that
+  keeps both sides; an operation → the footage or screenshot itself, focused; a result → room to look at it (a hold);
+  feeling → the face, and maybe quiet.
+- **Holds are allowed.** See §6: a readable still is a hold; nothing floats to pass a check.
+- **One object through a workflow (2026-10-11, `S.flow`).** When the speech walks one action through its states
+  (prompt → running → result, input → output), keep one container and let it change shape instead of swapping
+  cards: the old content leaves before the container moves, the new content enters once it settles, so text never
+  collides (separate cards crossfading put the new text over the old). Use it for 2–4 states of one process, with
+  real content in every state. Exception: unrelated ideas are separate scenes, not one morphing box. Fallback: a
+  single card whose content swaps in place (same container, no geometry change).
+- **On a screen recording, the cursor leads and the camera follows (`sd.walk`).** The pointer travels and clicks
+  first, the camera eases in ~0.15 s later and slower (1.4 s, sine in-out), so the viewer's eye goes where the pointer
+  went; a zoom box covers whole lines, never cutting text mid-word. Opt-in until it is judged on real recordings;
+  `sd.zoom` + `sd.cursor` remain for cases where the camera must arrive first (the pointer is too small to find).
+
+## 12. Conversation and podcast inserts (2026-10-11; the pipeline is `kit/podcast/README.md`, 2026-10-12)
+
+From the Opus 5.5 collection's podcast entry (stokebuilder-356793) with its quota rejected:
+- a graphic sits inside one uncut stretch of one speaker's audio, and is synced to their words; never across a cut or a
+  change of speaker;
+- leave faces on screen between graphics (several seconds); a quiet talking-head moment is not a gap to fill;
+- copy is verbatim or faithful to what was said; no invented facts, numbers or quotes;
+- when a graphic goes full screen, keep whoever is talking in a corner picture-in-picture, and use only the real
+  camera angles (no fake second angle from a crop or a mirror);
+- one shared visual style for every insert of an episode; no music under the conversation unless it serves a moment.
 

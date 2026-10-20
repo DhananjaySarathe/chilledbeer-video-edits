@@ -2,6 +2,17 @@
 
     python3 kit/qa/qa.py final.mp4 [--expect-duration=147.1] [--expect-size=1920x1080] [--fps=30]
                          [--cuts=cuts.json] [--voice=vo.wav] [--allow-freeze=144.8-147.2,...] [--allow-black=...] [--json=report.json]
+                         [--holds=holds.json,cues.holds.json] [--music=work/music.json]
+
+Music (2026-10-20): --music takes kit/film/mix.py's work/music.json (the beds on the music map). Its findings are
+MEDIUM: a bed that enters off its downbeat (mid-bar), and a section change of 6 dB or more with no story sound near it
+(the music turns while nothing happens on screen).
+
+Holds (2026-10-10): a still picture while the viewer reads or looks is a hold, not a fault. --holds takes precheck's
+--holds-out (stretches with readable text and the time they need) and cues.mjs's <cues>.holds.json (holds the page
+declared with S.hold or layer({ read: true })). A freeze inside a hold is listed as a hold and left out of the frozen
+budget; one that outlasts its content (longer than the time it needs + 2 s) is MEDIUM. A freeze with nothing to read is
+still a finding: cut to the next visual or give it something to read. Don't add drift just to pass this check.
 
 Severities (the verdict is FAIL if anything CRITICAL or HIGH is found, WARN if only MEDIUM, else PASS):
   CRITICAL  unreadable file, missing stream, clipping (sample peak >= -0.1 dBFS), duration more than 1 s off,
@@ -199,6 +210,14 @@ def main():
                 for t, r in cut_clicks(x, 16000, cuts):
                     add("MEDIUM", f"cut@{t}", "audio", f"click at the cut ({r}x the local level)", "add a 20-30 ms fade at both edges", t)
 
+    holds = []
+    for hp in filter(None, (arg("holds") or "").split(",")):
+        if Path(hp).exists():
+            holds += json.load(open(hp))
+        else:
+            skipped.append(f"holds file {hp} (missing)")
+    covered = lambda a, b: [h for h in holds if h["a"] - 0.25 <= a and b <= h["b"] + 0.25]
+    info["holds"] = []
     err = detect(path, "blackdetect=d=0.1:pix_th=0.05,freezedetect=n=0.003:d=0.8")
     for a, b in spans(err, "black", dur):
         if not inside(a, allow_black) and not inside(b, allow_black):
@@ -207,15 +226,25 @@ def main():
     for a, b in spans(err, "freeze", dur):
         if inside(a, allow_freeze) and inside(b, allow_freeze):
             continue
-        frozen += b - a
         L = b - a
+        hs = covered(a, b)
+        if hs:                                              # the viewer is reading or looking: a hold, not a freeze
+            h = hs[0]
+            info["holds"].append({"a": round(a, 2), "b": round(b, 2), "why": h.get("why", "")})
+            if h.get("need") is not None and L > h["need"] + 2.0:
+                add("MEDIUM", f"hold@{round(a, 1)}", "picture", f"still {a:.2f}-{b:.2f} s ({L:.1f} s) outlasts its content ({h.get('why', '')[:40]}: needs ~{h['need']} s)",
+                    "move on sooner, or reveal the next part of it", round(a, 2))
+            continue
+        frozen += L
         if L > 1.5:
-            add("HIGH", f"freeze@{round(a, 1)}", "picture", f"no motion {a:.2f}-{b:.2f} s ({L:.1f} s)", "add a slow push-in or a new visual", round(a, 2))
+            add("HIGH", f"freeze@{round(a, 1)}", "picture", f"no motion and nothing readable {a:.2f}-{b:.2f} s ({L:.1f} s)",
+                "cut to the next visual, or show something to read (then it is a hold); don't add drift just to pass", round(a, 2))
         else:
-            add("MEDIUM", f"freeze@{round(a, 1)}", "picture", f"static hold {a:.2f}-{b:.2f} s ({L:.1f} s)", "keep holds under ~0.6 s: drift, push or cut", round(a, 2))
+            add("MEDIUM", f"freeze@{round(a, 1)}", "picture", f"static {a:.2f}-{b:.2f} s ({L:.1f} s), nothing readable on screen",
+                "cut sooner, or declare it a hold if the viewer is looking at something (S.hold)", round(a, 2))
     if frozen > max(1.0, dur / 30):
-        add("HIGH", "frozen-total", "picture", f"{frozen:.1f} s frozen in total (budget {max(1.0, dur / 30):.1f} s: 1 s per 30 s)",
-            "keep everything moving: slow pushes, drift, new visuals")
+        add("HIGH", "frozen-total", "picture", f"{frozen:.1f} s frozen with nothing to read (budget {max(1.0, dur / 30):.1f} s: 1 s per 30 s)",
+            "cut the dead holds or give them content; reading holds (--holds) don't count")
     first = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-frames:v", "1", "-vf", "scale=64:-2,format=gray", "-f", "rawvideo", "-"],
                            capture_output=True).stdout
     if first and np.frombuffer(first, np.uint8).std() < 10:
@@ -223,6 +252,12 @@ def main():
             "start the timeline on the settled hook state", 0.0)
     for t in flash_frames(path, fps):
         add("HIGH", f"flash@{t}", "picture", f"single-frame flash at {t:.2f} s", "look at the seam: a frame of the wrong layer/scene", t)
+    if arg("music"):                                                # kit/film/mix.py's music map: the music vs the story
+        M = json.load(open(arg("music")))
+        info["music"] = {"beds": [{k: b.get(k) for k in ("file", "a", "how", "entry_ms")} for b in M.get("beds", [])],
+                         "sections": len(M.get("sections", []))}
+        for f in M.get("findings", []):
+            add("MEDIUM", f["id"], "music", f["detail"], f["fix"], f["t"])
     return finish(path, issues, skipped, info)
 
 
@@ -239,6 +274,8 @@ def finish(path, issues, skipped, info):
         print(f"  {i['severity']:8s} {i['id']:18s} {i['detail']}  -> {i['fix']}")
     for s in skipped:
         print(f"  SKIPPED  {s}")
+    if info.get("holds"):
+        print(f"  holds    {len(info['holds'])} still stretches are reading holds: " + ", ".join(f"{h['a']}-{h['b']}" for h in info["holds"][:8]))
     sys.exit({"PASS": 0, "WARN": 2, "FAIL": 3}[verdict])
 
 

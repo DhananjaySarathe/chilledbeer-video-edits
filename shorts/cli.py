@@ -15,20 +15,11 @@ COMMAND_MODULES = [
     "shorts.doctor",
     "shorts.media.run",
     "shorts.analyze.run",
-    "shorts.brief",
-    "shorts.decide.run",
-    "shorts.plan.run",
-    "shorts.render.run",
-    "shorts.check.run",
-    "shorts.gfx.run",
-    "shorts.gfx.scenes",
-    "shorts.direct.run",
-    "shorts.music.run",
 ]
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="shorts", description="ChilledBeer Video Edits: local vertical-shorts editor driven by Claude.")
+    parser = argparse.ArgumentParser(prog="shorts", description="ChilledBeer Video Edits: probe and analyze a take, set up the kit.")
     sub = parser.add_subparsers(dest="command", required=True)
     for name in COMMAND_MODULES:
         importlib.import_module(name).add_command(sub)

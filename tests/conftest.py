@@ -5,10 +5,10 @@ from shorts import config
 
 @pytest.fixture(autouse=True)
 def output_root(tmp_path, monkeypatch):
-    """Every test gets its own output/ (jobs, temp, final, cache) and legacy jobs/ folder: the real ones are never touched."""
+    """Every test gets its own output/ (jobs, temp, final, cache): the real one is never touched."""
     out = tmp_path / "output"
     for name, path in {"OUTPUT": out, "JOBS": out / "jobs", "TEMP": out / "temp", "FINAL": out / "final",
-                       "CACHE": out / "temp" / "cache", "LEGACY_JOBS": tmp_path / "legacy_jobs"}.items():
+                       "CACHE": out / "temp" / "cache"}.items():
         monkeypatch.setattr(config, name, path)
     return out
 

@@ -4,7 +4,6 @@ from __future__ import annotations
 import json
 import os
 import re
-from pathlib import Path
 
 from kit.paths import CACHE, ROOT, job_dir, job_source, job_temp  # noqa: E402,F401  (re-exported for sentmap)
 

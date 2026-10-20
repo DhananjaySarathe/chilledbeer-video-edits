@@ -12,5 +12,11 @@ await page.goto("file://" + path.resolve(src), { waitUntil: "domcontentloaded" }
 await page.waitForFunction(() => window.__CUES && window.__CUES.length > 0, { timeout: 30000 });
 const cues = await page.evaluate(() => window.__CUES);
 fs.writeFileSync(out, JSON.stringify(cues.sort((a, b) => a.at - b.at), null, 0));
-console.log(cues.length, "cues", errs.length ? "ERRORS: " + [...new Set(errs)].join(" | ") : "");
+// beside it (kit/hf/evidence.js): <name>.holds.json, the declared reading holds (qa.py --holds), and <name>.quiet.json,
+// the moments the music steps back (kit/audio/mix.py reads it)
+const side = await page.evaluate(() => ({ holds: window.__holds || [], quiet: window.__QUIET || [] }));
+const stem = out.replace(/\.json$/, "");
+fs.writeFileSync(stem + ".holds.json", JSON.stringify(side.holds.sort((a, b) => a.a - b.a), null, 0));
+fs.writeFileSync(stem + ".quiet.json", JSON.stringify(side.quiet.sort((a, b) => a.a - b.a), null, 0));
+console.log(cues.length, "cues,", side.holds.length, "holds,", side.quiet.length, "quiet", errs.length ? "ERRORS: " + [...new Set(errs)].join(" | ") : "");
 await browser.close();

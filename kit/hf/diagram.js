@@ -39,17 +39,17 @@
       byId[n.id] = n;
       const box = K.el(world, `left:${n.x - (shape === "circle" ? 130 : CW / 2)}px;top:${n.y - (shape === "circle" ? 60 : CH / 2)}px;width:${shape === "circle" ? 260 : CW}px;text-align:center;opacity:0`);
       if (shape === "circle") {
-        box.innerHTML = `<div class="ic" style="position:relative;margin:0 auto;width:120px;height:120px;border-radius:50%;background:#fff;box-shadow:0 14px 40px rgba(60,40,20,.14);display:flex;align-items:center;justify-content:center">` +
+        box.innerHTML = `<div class="ic" style="position:relative;margin:0 auto;width:120px;height:120px;border-radius:50%;background:${C.card};box-shadow:${C.shadowSoft};display:flex;align-items:center;justify-content:center">` +
           `<span class="i1" style="display:flex">${HF.icon(n.icon || "spark", 50, C.acc, 2.2)}</span><span class="i2" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;border-radius:50%;background:${C.okTint}">${HF.icon("check", 52, C.ok, 2.6)}</span>` +
           `<span class="ring" style="position:absolute;inset:-10px;border-radius:50%;border:4px solid ${C.acc};opacity:0"></span></div>` +
           (kick(n, i) ? `<div class="hf-lbl" style="margin-top:24px;font-size:16px;color:${C.mute}">${HF.esc(kick(n, i))}</div>` : "") +
           `<div class="hf-serif" style="margin-top:8px;font-size:${o.labelSize || 54}px">${HF.esc(n.label)}</div>` +
-          (n.sub ? `<div style="margin-top:8px;font:500 21px Inter,sans-serif;color:${C.ink2};white-space:nowrap">${HF.esc(n.sub)}</div>` : "");
+          (n.sub ? `<div style="margin-top:8px;font:500 21px ${HF.F.body};color:${C.ink2};white-space:nowrap">${HF.esc(n.sub)}</div>` : "");
       } else {
         box.className = "hf-abs hf-card"; box.style.height = CH + "px"; box.style.textAlign = "left";
         box.innerHTML = `<div style="display:flex;align-items:center;gap:20px;height:100%;padding:0 26px"><div class="ic" style="position:relative;width:64px;height:64px;border-radius:18px;background:${C.accTint};display:flex;align-items:center;justify-content:center;flex:none">` +
           `<span class="i1" style="display:flex">${HF.icon(n.icon || "spark", 36, C.acc, 2.2)}</span><span class="i2" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;border-radius:18px;background:${C.okTint}">${HF.icon("check", 36, C.ok, 2.6)}</span></div>` +
-          `<div><div class="hf-serif" style="font-size:42px">${HF.esc(n.label)}</div>${n.sub ? `<div style="margin-top:4px;font:500 20px Inter,sans-serif;color:${C.ink2}">${HF.esc(n.sub)}</div>` : ""}</div></div>` +
+          `<div><div class="hf-serif" style="font-size:42px">${HF.esc(n.label)}</div>${n.sub ? `<div style="margin-top:4px;font:500 20px ${HF.F.body};color:${C.ink2}">${HF.esc(n.sub)}</div>` : ""}</div></div>` +
           `<span class="ring" style="position:absolute;inset:-8px;border-radius:32px;border:4px solid ${C.acc};opacity:0"></span>`;
       }
       n.el = box;
@@ -87,7 +87,7 @@
     const cam = { cx: vw / 2, cy: vh / 2, z: 1 };
     let camAt = null;
     K.onFrame((t) => {
-      if (!camAt) camAt = HF.keyed(cams, cam);
+      if (!camAt) camAt = HF.keyed(cams, cam, { log: ["z", "scale", "s"] });
       const c = camAt(t);
       world.style.transform = `translate(${(vw / 2 - c.cx * c.z).toFixed(2)}px, ${(vh / 2 - c.cy * c.z).toFixed(2)}px) scale(${c.z.toFixed(4)})`;
     });
@@ -143,7 +143,7 @@
     dg.highlight = (id, t, until) => { const r = byId[id].el.querySelector(".ring"); tl.fromTo(r, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.3, ease: "power3.out" }, Q(t)); if (until != null) tl.to(r, { opacity: 0, duration: 0.3 }, Q(until)); return dg; };
     dg.note = (id, t, text, until) => {
       const n = byId[id], nt = K.el(world, `left:${n.x - 200}px;top:${n.y + (shape === "circle" ? 220 : CH / 2 + 24)}px;width:400px;display:flex;justify-content:center;opacity:0`,
-        `<span class="hf-pill" style="position:relative;font-size:22px;padding:10px 18px;background:${C.ink};color:#fff">${HF.esc(text)}</span>`);
+        `<span class="hf-pill" style="position:relative;font-size:22px;padding:10px 18px;background:${C.ink};color:${C.paper}">${HF.esc(text)}</span>`);
       K.enter(nt, t, { y: 12 }); if (until != null) K.exit(nt, until);
       return dg;
     };

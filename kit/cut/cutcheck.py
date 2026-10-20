@@ -329,6 +329,10 @@ def apply_relisten(j, r):
         notes.append(f"re-listen does not hear the {' and '.join(swapped)} word at the join as written "
                      f"(missing {r.get('missing')}, heard {r.get('extra') or 'nothing'} there: {heard}); a cropped word?")
     elif r.get("extra"):
+        # words heard at the join that are in neither piece: a clipped syllable of a dropped word (the Reel's "done.
+        # [so wh-]" in films/chilledbeer-edits) or ASR noise. Never a silent PASS: the editor listens.
+        if j["verdict"] == "PASS":
+            j["verdict"] = "REVIEW"
         notes.append(f"re-listen hears extra {r['extra']} at the join (a clipped word?)")
     if j["kind"] == "cut" and j["verdict"] == "PASS" and not stop and r["boundary_sat"] < P_CLAUSE:
         j["verdict"] = "REVIEW"

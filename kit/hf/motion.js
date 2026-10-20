@@ -103,6 +103,7 @@
   MO.FULL = FULL; MO.SIDE = SIDE; MO.SMALL = SMALL;
   const MAXS = 1.5;                                                       // never past this outside a zoom transition
   // sound cues (kit/sfx): [file, seconds from the file's start to its peak (lined up with the move), gain dB]
+  // [file, its measured peak (s: kept for reference; since 2026-10-11 kit/audio/mix.py aligns the peak to the cue itself), dB]
   MO.SFX = { snap: ["whoosh/whoosh__fast-transitions-swoosh__mixkit-3115", 0.114, -20],
     zoomx: ["whoosh/whoosh__fast-small-sweep-transition__mixkit-166", 0.336, -23] };
 
@@ -113,7 +114,9 @@
   }
   const find = (arr, t) => {                                              // the item with t0 <= t < t1 (sorted, no overlap)
     let lo = 0, hi = arr.length - 1, k = -1;
-    while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].t0 <= t + 1e-9) { k = m; lo = m + 1; } else hi = m - 1; }
+    // 0.1 ms tolerance: edit lists store cut times to 4 decimals, so a cut on frame 1211 (40.36666 s) reads 40.3667 and a
+    // 1e-9 tolerance switched the shot one frame after the picture cut (a one-frame pop, critic round 3)
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].t0 <= t + 1e-4) { k = m; lo = m + 1; } else hi = m - 1; }
     return k < 0 ? arr[0] : arr[k];
   };
 
@@ -147,7 +150,10 @@
     return { s, x, y };
   }
   function smallState(P, layout, face) {                                // the corner face (PIP) / hidden (OFF)
-    const B = P.pip, s = B.scale, half = B.s / 2 / s, [cx, cy] = face, fy = cy + B.dy, [SW, SH] = P.src;
+    // a much bigger face (a close selfie pickup) gets its own scale and offset: the corner scale of the main take
+    // crops its hairline (pip.bigW: face widths above this, pip.bigScale / pip.bigDy for them)
+    const B = P.pip, big = B.bigW && face[2] > B.bigW, s = big ? B.bigScale : B.scale, half = B.s / 2 / s, [cx, cy] = face,
+      fy = cy + (big ? B.bigDy : B.dy), [SW, SH] = P.src;
     return { s, x: B.x + B.s / 2 - cx * s, y: B.y + B.s / 2 - fy * s, clip: [fy - half, SW - cx - half, SH - fy - half, cx - half, B.radius / s] };
   }
   // the drift: ~rate per second at first, easing out at +cap (never a hard stop)
@@ -155,7 +161,7 @@
 
   // ---------------------------------------------------------------- the evaluator
   function moveAt(P, t) {
-    for (const m of P.moves) if (t >= m.t0 - 1e-9 && t < m.t1 - 1e-9) return m;
+    for (const m of P.moves) if (t >= m.t0 - 1e-4 && t < m.t1 - 1e-4) return m;
     return null;
   }
   function stateAt(P, t) {
@@ -305,7 +311,7 @@
     const panel = o.mode === "panel", top = panel ? (o.top != null ? o.top : 880) : 0;
     const view = panel ? [o.width || 1080, H - top] : o.view || [o.width || 1920, H];
     const layoutOf = (tag) => {
-      if (panel) return "P";
+      if (panel) return (o.framing && o.framing[tag]) || "P";             // panel: "P", or "H" (full screen) per tag
       if (!o.framing) return "W";
       const L = o.framing[tag];
       if (!L) throw new Error("HF.motion: no framing for tag " + tag);
@@ -358,6 +364,7 @@
     const open = (t, layout, why) => {
       if (cur) cur.t1 = t;
       cur = { t0: t, t1: 1e9, layout, v: 0, s: 1, why };
+      if (panel && layout === "H") Object.assign(cur, { view: [view[0], H], top: 0 });
       P.shots.push(cur);
     };
     open(Math.min(t0, 0), pieceAt(t0).layout, "start");
@@ -382,13 +389,15 @@
 
     // ---- 2. moves (where and what): tagged first, then guesses; budgets; no overlaps
     const lineEnd = (k) => { let j = k; while (j < words.length - 1 && !END.test(words[j].text)) j++; return words[j].e + 0.12; };
-    const fits = (L, kind) => (FULL[L] && L !== "H") || (SIDE[L] && (kind === "punch" || kind === "ease" || kind === "push"));
+    // full-screen windows ("H") take no moves, unless o.fullMoves (a panel Reel whose talking beats are full screen)
+    const fits = (L, kind) => (FULL[L] && (L !== "H" || o.fullMoves)) || (SIDE[L] && (kind === "punch" || kind === "ease" || kind === "push"));
     const touch = (x, y) => Math.abs(x - y) < 1e-6;                      // back to back on the same cut is fine
     const busy = (a, b, pad = 0.3) => P.moves.some((m) => a < m.t1 + pad && b > m.t0 - pad && !touch(b, m.t0) && !touch(a, m.t1));
     const family = { punch: 1, ease: 1, snap: 1 };
     const gapOK = (t, kind) => P.moves.every((m) => (m.kind === "zoomx" ? Math.abs(m.tc - t) >= 3 : !family[m.kind] ||
       Math.abs(m.t0 - t) >= (kind === "snap" && m.kind === "snap" ? Math.max(R.punch.gap, R.snap.gap) : R.punch.gap)));
-    const nearLayout = (a, b) => P.shots.some((s, i) => i && s.t0 > a - 0.7 && s.t0 < b + 0.7 && s.layout !== P.shots[i - 1].layout);
+    const LPAD = o.layoutPad != null ? o.layoutPad : 0.7;                 // moves stay this clear of a layout change
+    const nearLayout = (a, b) => P.shots.some((s, i) => i && s.t0 > a - LPAD && s.t0 < b + LPAD && s.layout !== P.shots[i - 1].layout);
     const add = (m) => { P.moves.push(m); P.moves.sort((x, y) => x.t0 - y.t0); return true; };
     function proposePunch(k, kind, why) {
       const w = words[k], sh = shotAt(w.t);
@@ -414,7 +423,7 @@
       const d = R.zoomx.frames / fps, A = shotAt(b.t - 1e-3), C = shotAt(b.t + 1e-6);
       if (!FULL[A.layout] || !FULL[C.layout] || A.layout === "H" || b.t - d < t0) return;
       add({ kind: "zoomx", t0: Q(b.t - d), t1: Q(b.t + d), tc: b.t, frames: R.zoomx.frames, peak: R.zoomx.peak, why: "section" });
-      P.cues.push({ name: MO.SFX.zoomx[0], t: +Math.max(0, b.t - MO.SFX.zoomx[1]).toFixed(3), db: MO.SFX.zoomx[2] });
+      P.cues.push({ name: MO.SFX.zoomx[0], t: +b.t.toFixed(3), db: MO.SFX.zoomx[2] });   // kit/audio/mix.py puts the peak here
     });
     (tags.joke || []).forEach((id) => kOf(id) >= 0 && proposePunch(kOf(id), "snap", "joke"));
     (tags.punchline || []).forEach((id) => kOf(id) >= 0 && proposePunch(kOf(id), "punch", "punchline"));
@@ -458,7 +467,7 @@
     P.shots.forEach((sh, i) => {
       const ps = P.shots[i - 1], V = SC[sh.layout] || SC.W;
       if (SMALL[sh.layout]) return;
-      if (sh.layout === "H") { sh.s = (H / P.src[1]) * 1.08; return; }
+      if (sh.layout === "H") { sh.s = (H / P.src[1]) * (o.hScale || 1.08); return; }
       if (!ps || ps.layout !== sh.layout || sh.why === "section") { sh.v = 0; sh.s = V[0]; return; }
       const e = endScale(ps), ok = (v) => Math.max(V[v], e) / Math.min(V[v], e) >= STEP;
       sh.v = ok(1 - ps.v) ? 1 - ps.v : ok(ps.v) ? ps.v : 1 - ps.v;
@@ -496,7 +505,7 @@
       return true;
     });
     P.moves.forEach((m) => {
-      if (m.kind === "snap") P.cues.push({ name: MO.SFX.snap[0], t: +Math.max(0, m.t0 + (m.frames / fps) / 2 - MO.SFX.snap[1]).toFixed(3), db: MO.SFX.snap[2] });
+      if (m.kind === "snap") P.cues.push({ name: MO.SFX.snap[0], t: +(m.t0 + (m.frames / fps) / 2).toFixed(3), db: MO.SFX.snap[2] });   // peak mid-snap (mix.py aligns it)
       say(m.t0, `${m.kind}${m.s ? " " + (m.s0 ? m.s0.toFixed(2) + "->" : "") + m.s.toFixed(2) : m.amount ? " +" + (m.amount * 100).toFixed(0) + "%" : ""} until ${m.t1.toFixed(2)} (${m.why})`);
     });
     P.shots.forEach((s, i) => { if (i) say(s.t0, `${s.layout} ${s.s.toFixed(2)} (${s.why})`); });

@@ -1,6 +1,6 @@
 /* ChilledBeer Video Edits graphics theme.
    Every template uses these tokens and components so all graphics in a short read as one system.
-   A video's style.json overrides the tokens (accent, bg, ink, fonts) through the host page. */
+   The host page may override the tokens (accent, bg, ink, fonts). */
 
 @font-face { font-family: "Anton"; src: url("../../fonts/Anton-400.ttf"); font-weight: 400; }
 @font-face { font-family: "Bebas Neue"; src: url("../../fonts/BebasNeue-400.ttf"); font-weight: 400; }

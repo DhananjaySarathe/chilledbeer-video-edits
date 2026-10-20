@@ -27,7 +27,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 PLAN_JS = HERE / "plan.cjs"
-SRC_W, SRC_H = 1920, 1080
+SRC_W, SRC_H = 1920, 1080                                 # the plan's default source frame (motion.js: o.src || [1920, 1080])
 
 
 def plan(inp: dict) -> dict:
@@ -54,6 +54,15 @@ def _decode(path: Path, f0: int, n: int, fps: int, size: tuple[int, int]) -> np.
     return a[: n * w * h * 3].reshape(n, 3, h, w).transpose(0, 2, 3, 1)
 
 
+def _size(path: Path) -> tuple[int, int]:
+    """The A-roll's displayed frame size (what ffmpeg decodes: a 90-degree rotation tag swaps it)."""
+    cmd = ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:stream_side_data=rotation",
+           "-of", "json", str(path)]
+    st = json.loads(subprocess.run(cmd, capture_output=True, check=True).stdout)["streams"][0]
+    rot = next((int(d["rotation"]) for d in st.get("side_data_list", []) if "rotation" in d), 0)
+    return (st["height"], st["width"]) if rot % 180 else (st["width"], st["height"])
+
+
 def blur_frame(src: np.ndarray, mats: list, view: tuple[int, int]) -> np.ndarray:
     """Average of the source warped by each sub-frame matrix (CSS matrix(a, b, c, d, e, f) = src -> view)."""
     acc = np.zeros((view[1], view[0], 3), np.float32)
@@ -63,16 +72,26 @@ def blur_frame(src: np.ndarray, mats: list, view: tuple[int, int]) -> np.ndarray
     return np.clip(acc / len(mats) + 0.5, 0, 255).astype(np.uint8)
 
 
-def bake(aroll: str | Path, P: dict, out_prefix: str | Path, crf: int = 10) -> dict:
+def bake(aroll: str | Path, P: dict, out_prefix: str | Path, crf: int = 10, scale: int = 1) -> dict:
     """Render every blur window of plan P from the A-roll; one clip per view size (all-intra, so any frame seeks
-    exactly). Returns {"windows": [{f0, f1, at, src, view, top}], "stats": {...}}."""
+    exactly). Returns {"windows": [{f0, f1, at, src, view, top}], "stats": {...}}.
+    scale: the A-roll's pixels per page pixel (2 for a 3840x2160 A-roll in a 1920x1080 page rendered at 4K): the
+    plan's matrices are in page pixels, so the source is decoded at scale x and the translation scaled to match; the
+    page still shows the clip at `view` CSS pixels (window["view"] is unchanged)."""
     aroll, out_prefix = Path(aroll), Path(out_prefix)
     fps, wins = P["fps"], P.get("windows") or []
     by_view: dict[tuple, list] = {}
     for w in wins:
         by_view.setdefault(tuple(w["view"]), []).append(w)
+    # the matrices map the plan's source frame (P["src"]: 1080x1920 for a 9:16 take) to the view; decoding at any other
+    # size reshapes the raw bytes wrongly (1080x1920 and 1920x1080 have the same byte count: rows of shirt, smeared)
+    sw, sh = P.get("src") or (SRC_W, SRC_H)
+    size = (round(sw * scale), round(sh * scale))
+    if wins and (got := _size(aroll)) != size:
+        raise SystemExit(f"{aroll} is {got[0]}x{got[1]}, the plan's source {sw}x{sh} at scale {scale} is {size[0]}x{size[1]}")
     out, frames, samples, t_warp = [], 0, 0, 0.0
-    for view, ws in by_view.items():
+    for view_css, ws in by_view.items():
+        view = (view_css[0] * scale, view_css[1] * scale)
         dst = out_prefix.parent / f"{out_prefix.name}_{view[0]}x{view[1]}.mp4"
         tags = ["-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"]
         # the input is tagged like the output, or swscale converts the colour matrix on the way (measured: luma -1.5)
@@ -83,14 +102,15 @@ def bake(aroll: str | Path, P: dict, out_prefix: str | Path, crf: int = 10) -> d
         at = 0
         for w in ws:
             n = w["f1"] - w["f0"]
-            src = _decode(aroll, w["f0"], n, fps, (SRC_W, SRC_H))
+            src = _decode(aroll, w["f0"], n, fps, size)
             for k in range(n):
                 t = time.perf_counter()
-                img = blur_frame(np.ascontiguousarray(src[k]), w["frames"][k], view)
+                mats = [(a, b, c, d, e * scale, f * scale) for a, b, c, d, e, f in w["frames"][k]]
+                img = blur_frame(np.ascontiguousarray(src[k]), mats, view)
                 t_warp += time.perf_counter() - t
                 samples += len(w["frames"][k])
                 enc.stdin.write(np.ascontiguousarray(img.transpose(2, 0, 1)).tobytes())
-            out.append({"f0": w["f0"], "f1": w["f1"], "at": at, "src": dst.name, "view": list(view), "top": w.get("top", 0)})
+            out.append({"f0": w["f0"], "f1": w["f1"], "at": at, "src": dst.name, "view": list(view_css), "top": w.get("top", 0)})
             at += n
             frames += n
         enc.stdin.close()

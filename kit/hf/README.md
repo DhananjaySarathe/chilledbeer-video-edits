@@ -18,13 +18,18 @@ The long-form building blocks behind `preset_paper_studio`, extracted from `film
 |---|---|
 | `paper.css` | the paper-studio tokens and component styles (inlined into the page) |
 | `core.js` | `HF.kit()`: frame-quantised motion (`enter`, `exit`, `fade`, `drift`, `words` + `rise`, `typeText`, `countUp`), icons, named SFX cues, `K.onFrame()` for time-pure state, `K.finish()` |
+| `box.js` | **the speaker box**: the A-roll as an object on the stage (full → tilted card → small card → pill → gone), moved by measured moves (`grow`, `shrink`, `move`, `collapse` into a pill a graphic grows out of, `flip` from a card, `swing`, `slide`, `dissolve`, `tiles`), idle sway, and a director (`HF.box.direct`) that picks moves from beat notes. Rules: `kit/refs/MOTION.md`; demo: `demos/box/` |
+| `explain.js` | `HF.tokens` (a real model's next-word probabilities, step by step, with a temperature beat), `HF.stack` (exploded isometric layers with labels, focus, collapse), `HF.race` (leaderboard race with physical rank swaps). Real data from `tools/nexttoken.py` and `tools/arena_race.py` |
+| `polish.js` | `HF.tiltIn` (a screen swings flat toward the camera; `HF.screen(...).tilt(a, b)`), `HF.sweep` (glare / border beam / text glint), `HF.scramble` (characters decode into a word; seeded, frame-exact) |
 | `scenes.js` | `HF.stage` (the layer stack), `HF.camera` (speaker framing: W/M/C/SR/SL/PIP/OFF, or `mode: "panel"` for 9:16), `side`, `insert`, `card`, `pill`, `win` + `scroll`, `phone`, `lowerThird`, `chapter`, `compare`, `chat`, `endCard` |
 | `diagram.js` | **the living diagram**: `reveal`, `connect`, `focus` (camera zoom with the rest dimmed), `overview`, `flow` (dots travel an edge), `done`, `note`, `highlight`. Its state carries across `show()` windows, so it develops over the video and returns for the recap |
 | `screen.js` | **annotated screen demos** on a real recording or screenshot: `zoom`, `pan`, `reset`, `highlight` (spotlight + label), `arrow` (drawn on), `cursor` (eased path + click ripples), `callout`, `blur` (privacy). Coordinates are in the recording's own pixels |
 | `code.js` | **code walkthroughs**: syntax colouring in the palette, `typeIn`, `highlight` (+ note), `focus`, `add` / `remove` (real diffs that move the lines below), `scrollTo`. Plus a **terminal**: `cmd`, `out`, `spinner` |
 | `vendor.py` | puts the kit into a film: copies fonts and gsap, and inlines the CSS and JS at `<!--HF:KIT-->` |
 | `plan_check.py` | validates `visual_plan.json` (types, techniques, fallbacks, ratios, timing, stickman budget, assets); `--key` prints a cache key |
-| `registry.json` | every component: version, what it explains, inputs, timing limits, ratios, assets, fallback, preview, rules |
+| `registry.json` | every component (128): what it explains, the looks it has been used in, the films that used it, how precheck finds it, timing, ratios. **Generated:** `python3 tools/registry.py --write` from the module headers (document a new call in its header and add its META line); `--unused` lists what no film has tried; `--check` fails when it is stale |
+| `render4k.py` | a long film at 4K in 30 s chunks joined by stream copy (`uv run python kit/hf/render4k.py films/<video>`; `--plan` lists the chunks) |
+| `demos/audit/` | repro checks for the 2026-10-20 audit's bugs (`node kit/hf/demos/audit/check.mjs`): run it after changing studio.js, reel.js, box.js or precheck |
 | `tools/locate.py` | **find on-screen text** in a recording ("Render", "Pull requests") → `[x, y, w, h]`, using Apple Vision on-device |
 | `tools/grid.py` | a frame with a labelled pixel grid (`--ocr` boxes every text line) for picking coordinates |
 | `tools/ocrboxes.swift` | the Vision text recogniser behind `locate.py`; build with `swiftc -O -o kit/bin/ocrboxes kit/hf/tools/ocrboxes.swift` |
@@ -66,7 +71,7 @@ The stickman rig (`kit/stickman/stickman.js`) is inlined too. `K.finish()` drive
 
 ## Rules baked into the components
 
-- **Never still**: inserts and diagram windows carry a slow push; the camera pushes in on long pieces (QA flags holds over 0.6 s).
+- **Still only when it's read**: inserts and diagram windows carry a slow push; a shot the viewer reads may hold still and is declared a hold (`S.hold` / `read: true`; qa.py `--holds`). Don't add motion just to pass the freeze check (EDITING.md §6).
 - **Seek-exact**: camera moves, flowing dots, cursors, spinners and stickman poses are pure functions of time (`K.onFrame`). No `Math.random` anywhere (the linter checks).
 - **Readable**: code ≥ 26 px, terminal ≥ 28 px; narrow windows (9:16) put code notes in a footer so they never cover code.
 - **Real data only**: the terminal and code show real commands and output. Numbers come from real runs and pages.
@@ -87,6 +92,212 @@ v1.0.0 (2026-10-03, branch version_6). Verified:
 - the project tests pass (185).
 
 Not built yet (add when a video needs them): animated timelines, network-flow presets, narrative charts, icon morphs, the rough.js sketch treatment (see the ranking in the session notes, and SCENES.md for fallbacks).
+
+## Looks: one kit, many looks (`core.js` HF.look, `studio.js` HF.parts, 2026-10-20)
+
+Each look is one token set in `HF.LOOKS`. The six looks are pastel_box, canvas_studio, redline, night, paper_studio
+and paper_collage. A frame applies its look once:
+- HF.studio and HF.reel apply pastel_box;
+- HF.canvas, HF.redline, HF.night and HF.nightReel apply their own;
+- `HF.paper(S, { look: true })` applies paper_collage;
+- with no frame, paper_studio is the default.
+
+The components read the tokens at call time: `HF.C` (colours), `HF.F` (fonts) and the CSS variables (`--card`, `--ink`,
+`--f-body`, ...). A UI card, a scoreboard, a code window, a sketch or a stickman therefore takes the film's ink,
+surfaces and type, in any look:
+- dark glass in night;
+- an ink hairline and the red pen in redline;
+- Schibsted and Atkinson on the canvas.
+
+- **Tokens:**
+  - `C`:
+    - paper, card, sunk, line;
+    - ink, text, ink2, sub, mute;
+    - acc / accTint, ok / okTint, bad / badTint;
+    - warm, onFill (text on a filled chip), onVideo;
+    - plate, shadow, shadowSoft, cardLine.
+  - `F`: body, mono, code, display (+ weight, tracking), hand, stamp.
+  - `HF.LOOK`: { name, dark, code } (code is the default theme of HF.code).
+- **A film's own palette** (`HF.studio(..., { palette })`) overrides the matching tokens (`HF.lookOver`). Call
+  `HF.look(name)` yourself only for a frame that doesn't set one.
+- **`HF.parts(K, ROOT, { front })`** holds the frame-independent pieces: layer, land, card, chip, mono, icon, tick, pop,
+  arrow, svgLayer, plus `.ui.*`, focus, scoreboard, flow, hold and quiet. HF.studio builds its helpers from it. HF.canvas
+  exposes it as `C.parts`, `C.ui`, `C.scoreboard`, `C.flow` and `C.focus`, so a canvas film gets the UI cards and the
+  evidence pieces. Put them in a flat station: `C.station(a, b, "mid", [x, y])`.
+- **Writing a component:**
+  - colours come from `HF.C` and type from `HF.F`, or from the CSS variables in classes;
+  - white text on a fill uses `C.onFill`;
+  - font tokens are single-quoted. They go inside `style="..."` attributes in innerHTML: a double-quoted
+    `"Inter"` once ended the attribute early and every card lost its font size.
+  - Content colours stay literal: avatars, a product's own UI, the orb.
+- **The check:** `node kit/hf/demos/looks/check.mjs` draws the components in all six looks. It measures every text's
+  contrast against what it really sits on (≥ 3:1), finds broken markup, collects page errors, and writes
+  `output/temp/demos/looks/sheet.png`.
+- **Not converted yet:**
+  - kinetic.js (it has its own type presets);
+  - collage.js (it brings its own paper);
+  - polish.js, explain.js and screen.js;
+  - each look's own pieces (N.*, R.*, canvas.*, paper.*), which stay in their look.
+
+## Pastel-box studio: a film's whole frame in one call (`studio.js`, `studio_ui.js`, 2026-10-10)
+
+`HF.studio(K, ROOT, st, { end, talk, sections, chrome, palette, kicker })` sets up the frame of `preset_pastel_box`:
+- the pastel aurora world (it orbits, so the frame is never still);
+- the chrome (corner labels, section, timecode, progress; white only over a visible full-frame box);
+- chapter cards (wipe, drift, auto-fit titles);
+- the word-synced serif type (`say`, `line`, `strike`). `line()` accents like HF.kinetic: `"*word"` or `"*several words*"`, the
+  closing `*` is never printed. `say()` returns `t0` (its first word's time). `strike(..., until)` gives the line an end;
+  one drawn on FRONT without `until` stays up for the rest of the film (precheck flags it as `linger`);
+- scene layers that float and push (`layer`), and `land`/`leave`, `card`, `chip`, `fromPill`;
+- the speaker-box wiring (`beat()`, `S.box({ flips, jumps })`). Every picture cut in `K.pieces` (`HF.box.cutsOf`)
+  reframes inside the shot it is in (`HF.box.jumpShots`): a full frame punches 1.12x or back out, and a card switches
+  its footage zoom between 1.0 and 1.1. A cut near a beat or move is left alone. `jumps: [first word ids]` picks
+  cuts and `jumps: false` turns it off. HF.reel does the same (`jumps: [times]`) and takes `src: [w, h]` for a 16:9
+  camera (it defaults to a portrait take);
+- `S.endCard()`: the handles default to `HF.HANDLES` (kit/brand.json, injected by `vendor.inline`); `{ handles }` overrides.
+
+### Paper collage (`paper.js`, 2026-10-11)
+
+`HF.paper(S)`: `bg`, `hero` (a cut-out from `kit/look/objects.py`), `stamp`, `tape`, `polaroid`, `ticket`, `tag`, `chart`, `phone`,
+`clipping`, `ink` (red HF.annotate). Rules and the image sourcing: `kit/presets/paper_collage/README.md`; skill `paper-collage`.
+The objects are cut out on-device by `kit/bin/fgcut` (Apple Vision foreground mask; source `kit/hf/tools/fgcut.swift`).
+
+### Evidence (`evidence.js`, 2026-10-10): S.focus, S.scoreboard, S.hold, S.quiet (HF.studio and HF.reel)
+
+- `S.focus(L, target, { at, until, line, fill, side, click, dim })`: the layer's focus wrapper zooms so `target` fills
+  ~78 % of the free frame (`side` leaves room for the box), `line` gets an accent-tint highlight, its siblings dim;
+  `click: { from: [x, y], u, v }` glides a pointer in and clicks first. The held part is a declared hold.
+- `S.scoreboard(par, x, y, w, { title, rows: [{ name, color, sub }], at, fmt, size })` -> `set(i, value, t)` (numbers
+  count up; values are a pure function of time) and `win(i, t)`. Row text 40 px (16:9) / 48 px (9:16).
+- `S.hold(a, b, why)`; `layer(a, b, par, { read: true })` holds still and declares the hold. `S.quiet(a, b, { depth })`.
+- `cues.mjs` writes `<cues>.holds.json` and `<cues>.quiet.json`; `kit/audio/mix.py` applies the quiet moments;
+  `kit/qa/precheck.mjs --holds-out` adds readable stills; `kit/qa/qa.py --holds` reads both.
+- `S.flow(par, { states: [{ at, x, y, w, h, radius, bg, html, click: [u, v], sfx }], spring, cursor, until })`: one
+  container through a process's states; it animates its geometry (never a scale: text stays sharp), the old content
+  leaves before each move, the new enters after it settles; `click` brings a pointer that causes the change.
+- `sd.walk([{ t, at: [x, y], click, zoom: [x, y, w, h] | null, why }], { lag, camDur, travel, until })` (screen.js): the
+  pointer travels and clicks, the camera follows `lag` s later, gently; each settled zoom is a reading hold.
+- Fixture checks: `kit/hf/demos/evidence/build.py` (`--reel`, `--flow`, `--walk`; builds into output/temp/demos/evidence;
+  expected precheck findings in its docstring).
+
+`S.ui.*` (studio_ui.js) holds the tested product-like UI cards: message, workspace, thread, pr, stamp, doc, checklist,
+chat (user / think / rows), toggle (+ pointer click), column (grows with its items), hub, tiles, numbered, note,
+lowerThird, thinking, pointer.
+
+`films/ai-workflows/src/template.html` is the model film: 750 lines of scenes only. Ported onto the studio it renders
+pixel-identical at 19 sampled moments with identical sound cues. Check a built page with
+`node kit/qa/precheck.mjs <hf>/index.html` before any render; see `kit/presets/pastel_box/README.md`.
+
+## Night build: a dark developer desktop for AI-vs-AI films (`night.js`, 2026-10-17, films/ai-portfolio)
+
+On top of `HF.studio` (pass `palette: HF.night.PALETTE`): `const N = HF.night(S, st, { cut, clock, sections, left })`.
+- The world: a near-black grid, a monitor glow and a lamp; a HUD (REC + the story's clock from `clock: [[t, "04:00",
+  "AM", "DAY 1"], ...]`, the section, the timecode, a progress bar). One colour per contender (`HF.night.TEAM`: GPT
+  green, Claude coral, Argon blue-violet, "current" grey), the apps' own icons in `assets/icons/`.
+- The room: `N.theme(t, "gpt")` crossfades the world's lights (themes night, gpt, claude, argon, verdict; `o.themes`
+  adds more): each light is a colour wash plus the grid redrawn in its colour and masked to its reach, so the lines
+  near it take the colour. Switch with the subject on screen; put the big switches under a chapter card or a skip.
+- The corner (`HF.box`, 16:9): `beat(t, "corner", { side: "left" })` puts him in a straight card top right (`side`
+  = where the screen is; `"right"` -> top left) while a recording fills the other side and the notes stack under him
+  (x 1325-1882 from y ~540 for top right). Use it where a screen would otherwise hide him for more than ~8 s.
+- Behind him (his cut-out on top): `N.light`, `N.word` (giant type), `N.dim` (the wall darker). With no cut-out they are
+  hidden or drawn over him (layout work only).
+- Evidence: `N.win` (a dark browser window playing a `kit/web/record.mjs` recording), `N.card`, `N.chip`, `N.lbl`,
+  `N.stamp` (his words only), `N.bars` (sourced numbers).
+- Structure: `N.skip(a, b, { from, to, ampm, note })` (the rolling-clock time skip), `N.chapter(t0, t1, "02", "the
+  launch")` (both full frame, marked as cover so precheck lets their type sit where the face is), and
+  `N.pip(a, b, { video, face: (t) => [cx, cy, head_w], at: [[t, cx, cy, d], ...] })`: a pickup camera as a face circle
+  that moves and resizes between beats (a soft vignette inside sits a bright room into the dark world).
+
+### The night build in 9:16 (`night_reel.js`, 2026-10-18, films/ai-portfolio/shorts)
+On top of `HF.reel` (pass `palette: HF.nightReel.PALETTE`): `const N = HF.nightReel(S, st, { theme })`. You get the
+same lit grid and themes, `N.win` / `N.card` / `N.chip` / `N.stamp` / `N.word` (sized for 9:16, text >= 36 px),
+`N.pip`, and captions restyled on dark plates. The corner exists in 9:16 too: `beat(t, "corner", { side: "left" })`
+puts the face top right (`cornerR`, y ~260-644) over a screen. kit/reel's build loads this module for every Reel.
+Pass `faces: D.faces, src: [SQ, SQ]` to get the real face (`window.__faceRect(t)`: forehead `top`, chin `bottom`, and
+`head` = the hair top, ~1.35 face widths above the nose point; precheck tests text against it) and `N.capY(t, y0, h, tEnd,
+topLimit)` for captions: sampled over the page's whole time, at y0 when the face is clear, under the chin while it fits
+the band, else above the hair, else over the hair (still off the face), never into the overlays above (topLimit). Give
+`S.captions` `breaks:` at every layout change and punch (kit/reel sorts them). `N.word(..., { fast: true })` is the hero
+slam (sharp and white by ~0.15 s; the default spring reads grey for ~0.5 s); `{ over: true }` marks a word meant to cross
+the face. A punch inside a card: `S.box({ extra: [{ t, at: "cornerR" | "bottom" | ..., in: "cut", zoom: 1.12 }] })`.
+
+## Redline: the editor's notebook (`redline.js`, 2026-10-19, kit/presets/redline)
+
+`HF.redline(S, st, o)` re-skins the frame of `HF.studio` (16:9) or `HF.reel` (9:16):
+
+- warm graph paper (60 px grid) that never moves;
+- Schibsted Grotesk headlines;
+- ONE red felt-tip pen (perfect-freehand, hand-speed warp, seeded noise) only on claim words;
+- pencil icons and dashed links;
+- real screens as numbered figures, marked on a tracing sheet that can frost all but one line;
+- his real room in square framed windows (`R.face`, which publishes `window.__faceRect` for precheck);
+- cards for titles, chapters, numbers, lists, comparisons, time skips and the end card;
+- paper-label Reel captions.
+
+Text geometry is measured on the first frame, after the fonts load. The rules and numbers are in `kit/presets/redline/README.md`. Demo:
+`uv run python kit/hf/demos/redline/build.py --snap`. `screen.js` now exposes `sd.cam(t)`, `sd.map(t, x, y)` and `sd.onCam(fn)` for
+overlays that map source px to view px.
+
+## Canvas: one lit stage and a camera (`canvas.js`, 2026-10-20, films/chakra-redline)
+
+The owner called a slide-style edit (text and plain animations on a page, his cut-out moved around) "awesomely stupid".
+`HF.canvas(K, ROOT, { w, h, x, y, z })` came after studying premium talking-head edits frame by frame (Enrico
+Tartarotti, Ali Abdaal, Ishan Sharma, Think School): nothing is a slide. Everything sits on one warm seamless stage,
+and a camera moves between the parts:
+- **The camera:** `C.cam` glides, pushes or whips between stations, with motion blur from its speed and a whoosh under the fast moves. `C.hold(a, b, dz)` adds a slow push while a frame holds; the push lets go during the next move.
+- **Stations:** `C.station(a, b, "mid", [x, y])` is a flat 1920×1080 frame at a camera stop. Children use screen px there, and 3D turns are seen from its own centre.
+- **Pieces:**
+  - `C.window` (a browser window in 3D) and `C.card` (lands from depth with a turn);
+  - `C.highlight` (a gradient highlighter) and `C.beam` (a glowing line; `curve`, `dot`);
+  - `C.big` (giant condensed caps) and `C.chart` (a gradient line drawn in steps, `keys`, landing with a pop, `land`);
+  - `C.chip`, `C.dof` (a macro lens) and `C.at` (positions on the parallax layers).
+- **The speaker:** `C.speaker(id, shots, { back })` puts him in a closed shape. `mode: "card"` makes a rounded card, or a circle with `r: w / 2`; `s` sets his scale inside (a punch-in). The shape always covers, with a glow ring and an optional pastel `back` block. Shapes morph between shots.
+  - The owner (2026-10-20): "always put me either in a circle or in a square box ... do not remove the person". Use his graded take (the `--plate` file of `kit/look/cutout.py`) as the video.
+  - `mode: "stage"` (a cut-out on the seamless with a floor shadow) is kept only in case he ever asks for it.
+
+Checks: `node kit/qa/measure.mjs <index.html> "<selector>" <t1,t2>` prints where things really land (3D and the camera
+included). Keep a 96 px margin and gaps of 70 px or more. The fresh critic's lessons from v2:
+- His real room goes in the card. A cut-out on a gradient reads as a sticker.
+- One dark anchor card per scene.
+- Beams converge on him.
+- Hero type fills the width behind his head, with his head over 2 letters at most.
+- A chart is never an empty plate: the flat part draws as it lands.
+- Floating pastel corner blocks read as sticky notes; a backing block behind a card works.
+
+## Agent UI Reels: the product working, full screen or split (`agent.js`, 2026-10-10)
+
+The owner's rule after two rejected cuts of the Instinct Reel: "where is the UI? show some kind of animation over there…
+take the whole screen for that, or a split screen in some cases. Use a combination." Research: kit/refs/RESEARCH_UI_REELS.md
+(top Shorts in this niche show the face full frame only ~20-35 % of the runtime). `const A = HF.agent(S)` after
+`HF.reel`: dark-glass app chrome, generic (platform names as text on a letter tile, no logos), text >= 36 px:
+`A.inbox` (+ `pre()` rows already there on frame 1), `A.chat` (`send` types into the bar then sends, `them`, `file`;
+it scrolls itself), `A.connect`, `A.flood` (cards stamped APPLIED), `A.toast`, `A.limits`, `A.counter`, `A.week`, `A.title`.
+Layouts are box rectangles: SPLIT `{ cx: .5, cy: .7745, w: .94, h: .42 }` (UI y 130-960, captions on the seam at 985),
+CIRCLE `{ cx: .2, cy: .776, w: .3056, h: .1719, pill: 1 }` (330 px face circle, UI y 140-1190, captions 1225); move
+into the circle with `in: "shrink"` (auto picked the pill collapse: a green slab). Worked example: films/agent-reel.
+Gotcha: `HF.E.in` is the entrance/move ease (decelerating), `HF.E.out` the exit ease (accelerating, starts slow).
+**A named product is shown as itself** (the owner, 2026-10-11): look it up, then `node kit/web/capture.mjs <url>
+films/<film>/assets/web --el=<logo selector>` (phone-width page.png for a scroll, el-N.png for the mark); put the page in
+a phone-browser card that scrolls to its key line on the naming word, and pass the mark as `avatar` to `A.chat`/`A.panel`.
+
+## Footage-native Reels: type behind him, tracked labels, the agent HUD (`footage.js`, 2026-10-10)
+
+For a selfie Reel where the real room is the proof (the owner rejected a second pastel-box Reel as "the same as the
+last one"). `const F = HF.footage(S, st, { cut: "cut", corner: "cut2" })` after `HF.reel`; the cut-out WebM
+(`CUTOUTS = ["all"]` in reel.py) sits on top of a layer between it and the A-roll. Worked example:
+`films/agent-reel/src/template.html`.
+- `F.behind(text, a, b, { x, y, size, color, page, parent, count, style })`: giant Anton words BEHIND him. `y` is the
+  top of the line box. `page: true` = page px, so punches don't push it off-screen (use it by default). Put the
+  number in the wall band above his hair (bottom ≈ y 410 at zoom 1.0), side by side with its label; when his head
+  fills the top (leaning in, a 1.12 punch), use `parent: S.FRONT` and put it on his dark shirt (y ≈ 1215).
+- `F.pin(track, a, b, { label, r, dy })`: hand-drawn ring + label on a tracked point. Tracks: `kit/reel/track.py`
+  `other_face(R, a, b, near=(x, y))` (YuNet, the second face) or `point()`. Always overlay the track on raw frames
+  first: the speaker's head can hide the other person mid-shot, so crash zoom only while they are visible.
+- `F.hud(x, y, w, { title, at, until })`: the agent's dark-glass panel: `.cmd(text, t)` types, `.line(text, t, ok|err|warn)`.
+- `F.alert(text, t)`: red edge glow + banner + shake. `F.corner(a, b)`: his cut-out small in front of a takeover.
+- `K.onFrame(fn, { late: true })` runs after every other frame fn: anything that reads the box's transform (pins,
+  page-anchored type) must be late, or it lags a frame (and a snapshot shows the previous seek's framing).
 
 ## v8 motion: springs, motion tokens and kinetic type (`kinetic.js`, 2026-10-07)
 
@@ -117,10 +328,6 @@ Exact: everything is a pure function of timeline time (no requestAnimationFrame,
 
 Four hand-made looks for explainers (16:9) and Reels/Shorts (9:16) about AI and coding tools, added in version 7.
 Each is one module inlined by `vendor.py` like the rest of the kit, plus its library in the film's `vendor/`.
-**Demo**: `demos/styles/`: `styles_demo.mp4` (9:16) and `styles_demo_16x9.mp4` (`--land`), 25 s, one beat per style
-in the order scribble (the face is the hook), sketch, marker notes, collage. `python3 build.py --clip`, then the commands
-in its docstring. Both pass `kit/qa/qa.py` (−14.2 LUFS, TP −1.9, no freezes); a render takes 42–150 s depending on load.
-Media there stays local (`work/`, `assets/`).
 
 | File | What it gives you |
 |---|---|
@@ -275,12 +482,7 @@ libraries with `copy_libs()` and skips (with a warning) any that isn't installed
 
 The speaker's camera used to put a new framing on every cut (1.0 / 1.08 A/B/A/B) with a constant drift. Version 7
 replaces it with a small vocabulary of moves used the way top editors use them, and a **director** that picks them
-from the edit. `HF.camera` keeps its call signature; the old camera is `HF.camera.v1`.
-
-**Demo**: `demos/motion/` (`build.py` docstring has the commands): `demo_motion.mp4` (16:9, 45 s of the raw jobs/ew2
-take, every move named on screen as it happens), `demo_before_after.mp4` (v1 above v2, same edit) and `demo_reel.mp4`
-(9:16 panel with the full-screen hook, reel rules). The demo loosens the punch budget to 7 s so every move fits in
-45 s; real films keep 16 s.
+from the edit. `HF.camera` keeps its call signature.
 
 ### The vocabulary (`HF.motion.RULES.long`; `reel` in brackets)
 
@@ -312,6 +514,13 @@ the eyes move in a straight line, so the face never swims during a zoom.
 **Tags** (word ids, the film's own numbering): `{ punch: [...], punchline: [...], ease: [...], joke: [...],
 story: [[first, last], ...], section: [...] }`. `auto: false` keeps only tagged moves. Sentence starts come from the
 transcript's punctuation, so fix run-on transcripts (`.` per thought) before directing.
+
+**9:16 panel Reels with several full-screen beats** (films/mutual-funds, 2026-10-09): in `mode: "panel"`, `framing`
+maps piece tags to `"P"` (the face in the lower panel from `top`) or `"H"` (full screen); without it only `hook` is
+full screen. `fullMoves: true` lets tagged moves play in the full-screen beats too (the hook alone stays still);
+`hScale` sets the full-screen scale (default 1.08; 1.0 shows the whole take, for a close selfie whose face fills
+the frame); `layoutPad` (default 0.7 s) is how far a move stays from a layout change (0: a crash zoom may hold up to
+the cut into a panel).
 
 ### Motion blur: baked in Python (measured)
 
@@ -350,14 +559,64 @@ HF.camera(K, st, { plan: D.camera, pipRadius: 158 });
 - Don't tween `st.wrap` (or `cam` top/height in panel mode) in the template: the camera writes them every frame. To own
   the wrap for a while (a custom hook), pass `active: [a, b]`.
 - Re-run the bake whenever the A-roll or the plan changes (the clip holds finished frames).
-- Old films are not rebuilt; if one is, switch it to `HF.camera.v1(...)` to keep its look (its reel tweens the wrap).
 
 **Gotchas found here**: HyperFrames picks a clip frame as floor(time x fps), and `77/30` printed as `2.56667` is past
 the frame, so a clip starting off a whole second repeats its 2nd frame (the camera gives windows a 0.1-frame lead).
 A rawvideo pipe into ffmpeg must carry the output's colour tags on the input, or swscale converts the matrix (luma
 -1.5 levels). The repo's `package.json` is `"type": "module"`, so Node helpers that load browser scripts are `.cjs`.
 
-**The shorts CLI** follows the same rules (`shorts/plan/zoom.py`): `zoom_jump` 1.15 (was 1.08), `zoom_punch` 1.3
-(was 1.15); a new framing only at a new sentence after 1.5 s (or after 4 s at any cut), never A/B on every cut; the cut
-back out of a punch is never within 1.1x; zoomed framings put the eyes on the upper third with headroom; sharpening is
-per segment after the Lanczos scale and grows with the zoom (0.22 at 1.0, 0.29 at 1.15, 0.36 at 1.3, grade 0.5).
+## Catalog pieces (2026-10-20)
+
+Ten pieces from the HyperFrames catalog (Apache-2.0) are vendored in `kit/hf/catalog/` and registered as `catalog.<name>`:
+screen-recording auto-zoom on your screenshot (`cursor-zoom-follow`), an AI agent's cursor (`agent-cursor`), a selected
+phrase (`cursor-text-select`), `marker-highlight`, `headline-slam`, `push-in`, `notes-typing`, `decline-chart`,
+`conic-progress-ring` and a phone `chat-thread` (best in Reels). A film mounts them in film.py:
+
+    MOUNTS = [dict(name="cursor-zoom-follow", at="w212", box=(960, 120, 880, 495), radius=22,
+                   vars=dict(image="assets/shots/dashboard.png", zoom=2.0, click1_x=40, click1_y=22))]
+
+kit/film/build.py writes them into the page as static sub-compositions (a mount made from the page's script is never
+rendered). They take the film's look through CSS variables HF.look sets (--bg, --fg, --surface, --accent, --font-display,
+...), and a colour `accent` defaults to the look's. `headline-slam` and `agent-cursor` are laid out for the full frame
+(scaled into their box). A mount sits over the camera in screen px; on a canvas page `C.adopt(C.station(a, b, "mid",
+[x, y]), "marker-highlight")` moves it into a station so it rides the whips and pushes. A `dur` other than the piece's
+own length retimes it (its hold stretches; mounts.py writes a retimed copy). precheck fills each mount the way
+HyperFrames' compiler does (its CSS scoped to the mount, its script given its own root and variables, its timeline
+seeked in its own time), so the type floor, overlaps and the face zone cover a piece's text too; findings start
+`catalog <piece>:`, and a piece it can't fill is a MEDIUM `mount` finding. The check sheet:
+`uv run python kit/hf/demos/catalog/build.py --sheet` (every piece in pastel_box, canvas_studio and night). More pieces:
+`python3 kit/hf/tools/catalog.py add <name>` (browse hyperframes.heygen.com/catalog), then look at the sheet before using one.
+
+## Motion additions (2026-10-20)
+
+- `HF.kinetic(..., { style: "cascade" })`: letters flip up out of each word's mask, a frame apart. `style: "focus"`: each
+  word pulls from a soft blur into focus as it is said. Both set in the look's display face (`face: "look"`, which any
+  style can take), so kinetic type stops being Anton/Montserrat in every look.
+- `HF.morph(K, parent, ["x", "check"], [t], { x, y, size, colors })`: one stroke icon becomes the next (GSAP MorphSVG), with
+  a small pop and a click: a verdict, play into pause, a lock opening. Icons are HF.ICON names or path data.
+- `HF.shake(K, el, t, { strength })`: a designed "no" (CustomWiggle) with the fail sound: a wrong answer, a failed run.
+- Camera zooms (canvas `C.cam`, diagram and screen cameras) interpolate scale in log space: 1 -> 2 takes as long as
+  2 -> 4, so a zoom moves at an even pace to the eye (`HF.canvas(..., { logZoom: false })` for the old feel).
+- The plugins (MorphSVG, CustomEase, CustomWiggle) are vendored with the kit (vendor.py LIBS); all of GSAP's plugins are
+  free under its standard license since 3.13. Check sheet: `uv run python kit/hf/demos/motion/build.py --sheet`.
+
+## Backgrounds, emoji and icons (2026-10-20)
+
+- `HF.shaderBg(K, parent, "grain" | "mesh" | "rays" | "warp", { a, b, colors, speed, params, opacity })`: a living
+  background from Paper Shaders (kit/hf/lib/paper-shaders.js, Apache-2.0). Colours come from the look (HF.C), so it
+  belongs to the film. grain: a premium stage or title card; mesh: a calm world behind cards; rays: the payoff, an
+  "aha"; warp: an intro or transition world. Frame-exact (the page clock drives `setFrame`). Cheap: the 23 s check page
+  renders in ~14 s on the GPU. One at a time, and not behind his face (OWNER_DEFAULTS: his room stays as shot).
+- `HF.emoji(K, parent, "mind-blown", t, { x, y, size, until, from })`: one of 51 Noto animated emoji (kit/emoji/noto,
+  CC BY 4.0) on a reaction that means something. vendor.py inlines only the ones a page names; kit/film's build writes
+  the credit into output/final/<film>/credits.txt (with the music credits). HyperFrames' own Lottie adapter would pin
+  an emoji to its last frame; emoji.js drives the player from the page clock and gives the adapter a no-op.
+- `HF.icon(name)` now also knows 222 Lucide icons (kit/hf/lucide.js, ISC) on the same grid as HF.ICON, and
+  `HF.drawIcon(K, parent, "rocket", t, { x, y, size, color })` draws one on stroke by stroke (DrawSVG) instead of
+  fading it in. Names: lucide.dev/icons (the curated set is the map in lucide.js).
+- Check sheet with all of these: `uv run python kit/hf/demos/motion/build.py --sheet`.
+- `HF.parallax(K, parent, "assets/photo.jpg", a, b, { move: "push" | "pan" | "orbit" | "drift", x, y, w, h, radius })`:
+  a 2.5D camera move through a still, displaced by its depth map (near things move more). Make the map once with
+  `uv run --no-project --python 3.13 --with transformers --with torch --with pillow python -m kit.look.depth <photo>`
+  (Depth Anything V2 Small, Apache-2.0, ~1 s a photo on the Apple GPU; writes photo.depth.png). For photos, products and
+  places shown as evidence or b-roll, not his footage, and not flat UI screenshots (use a 3D card).

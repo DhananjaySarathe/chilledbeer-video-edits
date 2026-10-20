@@ -49,7 +49,8 @@ def build():
     run(["ffmpeg", "-v", "error", "-y", "-ss", f"{launch_from():.3f}", "-i", str(LONG_F.renders / "raw.mp4"), "-t", f"{b - a + 0.1:.3f}", "-an",
          "-vf", "scale=1080:608:flags=lanczos", "-c:v", "libx264", "-crf", "14", "-g", "10", "-pix_fmt", "yuv420p", str(F.assets / "launch.mp4")])
     html = (HERE / "src/template.html").read_text()
-    html = html.replace("/*DATA*/", "const D = " + json.dumps(EDL) + ";").replace("__TOTAL__", f"{EDL['total']}")
+    html = html.replace("/*DATA*/", "const D = " + json.dumps(EDL) + ";").replace("__TOTAL__", f"{EDL['total']}")\
+        .replace("__HANDLES__", "   ·   ".join(json.loads((ROOT / "kit/brand.json").read_text())["end_card"]))   # handles: kit/brand.json
     html = html.replace("<!--AROLL-->", f'<video id="aroll" class="clip" src="assets/aroll.mp4" muted playsinline data-start="0" '
                                          f'data-duration="{EDL["total"]:.3f}" data-media-start="0" data-track-index="2"></video>')
     (F.hf / "index.html").write_text(html)

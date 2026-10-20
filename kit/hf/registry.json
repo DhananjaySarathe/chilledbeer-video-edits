@@ -1,61 +1,4089 @@
 {
-  "registry": "kit/hf",
-  "version": "1.0.0",
-  "notes": "Long-form (HyperFrames) scene components. Every entry is deterministic and seekable (state is a pure function of time). 'explains' uses the types in kit/refs/SCENES.md; 'timing' is seconds on screen; previews come from kit/hf/showcase (python3 build.py --previews). Short-form templates live in kit/graphics/<id>/meta.json with the same fields.",
-  "components": {
-    "camera": { "version": "1.0.0", "file": "scenes.js", "call": "HF.camera(K, st, { framing })", "explains": ["structure"],
-      "inputs": { "required": ["pieces[].face (from kit/look/grade.py track)", "framing: tag -> W|M|C|SR|SL|PIP|OFF"], "optional": ["scales", "pip", "mode: 'panel' (9:16)", "hideAt"] },
-      "timing": { "min": 0, "max": null }, "ratios": ["16:9", "9:16"], "assets": ["the graded A-roll video"], "fallback": null, "preview": "previews/camera_side.jpg" },
-    "words": { "version": "1.0.0", "file": "core.js", "call": "K.rise(K.words(layer, 'Big *idea', style).ws, [t])", "explains": ["definition", "emphasis"],
-      "inputs": { "required": ["text (| = new line, * = accent italic word)"], "optional": ["style"] },
-      "timing": { "min": 1.5, "ideal": 3, "max": 6 }, "ratios": ["16:9", "9:16"], "assets": [], "fallback": "pill", "preview": "previews/camera_side.jpg",
-      "rule": "restrained: a few words that name the idea, never the whole sentence" },
-    "side": { "version": "1.0.0", "file": "scenes.js", "call": "HF.side(K, st, a, b)", "explains": ["definition", "emphasis", "proof", "conversation"],
-      "inputs": { "required": ["a", "b"], "optional": [] }, "timing": { "min": 1.5, "ideal": 4, "max": 10 }, "ratios": ["16:9"], "assets": [], "fallback": null,
-      "preview": "previews/camera_side.jpg", "rule": "content column x 110-830 with framing SR, or 1150-1830 with SL" },
-    "insert": { "version": "1.0.0", "file": "scenes.js", "call": "HF.insert(K, st, a, b, { keep, dark })", "explains": ["structure"],
-      "inputs": { "required": ["a", "b"], "optional": ["keep", "dark", "sfx"] }, "timing": { "min": 2, "ideal": 6, "max": 15 }, "ratios": ["16:9", "9:16"], "assets": [], "fallback": "side", "preview": "previews/diagram.jpg" },
-    "card": { "version": "1.0.0", "file": "scenes.js", "call": "HF.card(K, layer, x, y, w, h, html)", "explains": ["definition", "proof"], "inputs": { "required": ["x", "y", "w"], "optional": ["h", "html"] },
-      "timing": { "min": 1.5, "ideal": 3, "max": 8 }, "ratios": ["16:9", "9:16"], "assets": [], "fallback": "pill", "preview": "previews/screen.jpg" },
-    "pill": { "version": "1.0.0", "file": "scenes.js", "call": "HF.pill(K, layer, x, y, html)", "explains": ["emphasis", "structure"], "inputs": { "required": ["x", "y", "html"], "optional": [] },
-      "timing": { "min": 1, "ideal": 2, "max": 6 }, "ratios": ["16:9", "9:16"], "assets": [], "fallback": null, "preview": "previews/camera_side.jpg" },
-    "win": { "version": "1.0.0", "file": "scenes.js", "call": "HF.win(K, layer, x, y, w, h, url, img) + HF.scroll(K, win, y0, y1, t, dur)", "explains": ["proof", "instruction"],
-      "inputs": { "required": ["url", "img (a light-mode capture: films/how-i-edit/capture.mjs)"], "optional": ["dark"] }, "timing": { "min": 2, "ideal": 5, "max": 12 },
-      "ratios": ["16:9", "9:16"], "assets": ["screenshot (tall for scrolling)"], "fallback": "card", "preview": "previews/screen.jpg" },
-    "phone": { "version": "1.0.0", "file": "scenes.js", "call": "HF.phone(K, layer, src, cx, cy, h, start, dur, media, rot)", "explains": ["proof"], "inputs": { "required": ["src (9:16 mp4)"], "optional": ["rot"] },
-      "timing": { "min": 2, "ideal": 4, "max": 10 }, "ratios": ["16:9", "9:16"], "assets": ["vertical B-roll"], "fallback": "win", "preview": null },
-    "lowerThird": { "version": "1.0.0", "file": "scenes.js", "call": "HF.lowerThird(K, st.top, { name, line, t })", "explains": ["structure"], "inputs": { "required": ["name", "t"], "optional": ["line", "hold", "x", "y"] },
-      "timing": { "min": 3, "ideal": 4.2, "max": 6 }, "ratios": ["16:9", "9:16"], "assets": [], "fallback": null, "preview": "previews/lowerThird.jpg", "rule": "once, in the first 2 s, on the speaker" },
-    "chapter": { "version": "1.0.0", "file": "scenes.js", "call": "HF.chapter(K, st.top, a, b, num, name)", "explains": ["structure"], "inputs": { "required": ["a", "b", "name"], "optional": ["num"] },
-      "timing": { "min": 5, "ideal": 20, "max": null }, "ratios": ["16:9", "9:16"], "assets": [], "fallback": null, "preview": "previews/diagram.jpg" },
-    "compare": { "version": "1.0.0", "file": "scenes.js", "call": "HF.compare(K, layer, { left, right, t, verdict })", "explains": ["comparison"],
-      "inputs": { "required": ["left {title, rows[]}", "right {title, rows[]}", "t"], "optional": ["tone", "rowsAt[]", "verdict {side, t}", "x", "y", "w"] },
-      "timing": { "min": 3, "ideal": 5, "max": 10 }, "ratios": ["16:9"], "assets": [], "fallback": "side", "preview": "previews/compare.jpg", "rule": "rows align: row k on the left answers row k on the right" },
-    "chat": { "version": "1.0.0", "file": "scenes.js", "call": "HF.chat(K, layer, { msgs, thinking })", "explains": ["conversation", "instruction"],
-      "inputs": { "required": ["msgs [{from: you|ai, text, t, cps?}]"], "optional": ["title (generic, no brand logo)", "thinking [t0, t1]", "x", "y", "w", "h"] },
-      "timing": { "min": 3, "ideal": 5, "max": 10 }, "ratios": ["16:9", "9:16"], "assets": [], "fallback": "card", "preview": "previews/chat.jpg" },
-    "endCard": { "version": "1.0.0", "file": "scenes.js", "call": "HF.endCard(K, st.full, { t, title, sub, cta, handle })", "explains": ["ask"], "inputs": { "required": ["t"], "optional": ["title", "sub", "cta", "handle"] },
-      "timing": { "min": 2.5, "ideal": 3.5, "max": 6 }, "ratios": ["16:9", "9:16"], "assets": [], "fallback": null, "preview": "previews/endCard.jpg" },
-    "diagram": { "version": "1.0.0", "file": "diagram.js", "call": "HF.diagram(K, layer, { nodes, edges, layout, shape }) then .show/.reveal/.connect/.focus/.overview/.flow/.done/.note/.highlight",
-      "explains": ["process", "relationship", "mechanism", "structure"],
-      "inputs": { "required": ["nodes [{id, label, sub?, icon?, x?, y?}]"], "optional": ["edges [[from, to, curve?]]", "layout row|column|grid", "shape circle|card", "title", "steps:false"] },
-      "timing": { "min": 3, "ideal": 8, "max": 30 }, "ratios": ["16:9", "9:16 (layout column)"], "assets": [], "fallback": "flow_steps (shorts) / side words",
-      "preview": "previews/diagram_focus.jpg", "rule": "one diagram per idea that develops across passages: show() it again later instead of redrawing; focus the step being talked about" },
-    "screen": { "version": "1.0.0", "file": "screen.js", "call": "HF.screen(K, layer, { src|img, srcW, srcH, ... }) then .zoom/.reset/.pan/.highlight/.arrow/.cursor/.callout/.blur",
-      "explains": ["instruction", "proof"],
-      "inputs": { "required": ["src (screen recording mp4) or img", "srcW", "srcH"], "optional": ["chrome browser|window|none", "url", "start", "dur", "mediaStart", "fit width|contain"] },
-      "timing": { "min": 4, "ideal": 10, "max": 40 }, "ratios": ["16:9", "9:16 (zoomed crops)"], "assets": ["a screen recording (OBS / QuickTime) or a screenshot"],
-      "fallback": "win", "preview": "previews/screen.jpg",
-      "rule": "coordinates in source pixels from kit/hf/tools/locate.py or grid.py; annotate only while the screen is still; blur anything private" },
-    "code": { "version": "1.0.0", "file": "code.js", "call": "HF.code(K, layer, { lines, lang, title }) then .show/.typeIn/.highlight/.focus/.add/.remove/.scrollTo",
-      "explains": ["code", "instruction", "mechanism"], "inputs": { "required": ["lines[]"], "optional": ["lang js|py|sh|json", "title", "theme light|dark", "size (>= 26)"] },
-      "timing": { "min": 4, "ideal": 8, "max": 20 }, "ratios": ["16:9", "9:16 (short lines)"], "assets": ["real code from the project"], "fallback": "card", "preview": "previews/code_diff.jpg",
-      "rule": "real code only; at most ~10 visible lines; highlight the line being talked about; calls in time order" },
-    "terminal": { "version": "1.0.0", "file": "code.js", "call": "HF.terminal(K, layer, {...}) then .cmd/.out/.spinner", "explains": ["code", "instruction", "proof"],
-      "inputs": { "required": ["commands"], "optional": ["title", "prompt", "size"] }, "timing": { "min": 3, "ideal": 6, "max": 15 }, "ratios": ["16:9", "9:16"],
-      "assets": ["real commands and real output"], "fallback": "code", "preview": "previews/terminal.jpg", "rule": "never invent output: numbers come from real runs" },
-    "stickman": { "version": "1.0.0", "file": "../stickman/stickman.js", "call": "Stickman.create(svg, {...}) ... (K.finish drives it)", "explains": ["story", "analogy", "process"],
-      "inputs": { "required": ["an action (pose keys) per beat"], "optional": ["props", "emotes"] }, "timing": { "min": 2, "ideal": 3.5, "max": 5 }, "ratios": ["16:9", "9:16"],
-      "assets": [], "fallback": "words", "preview": "previews/stickman.jpg", "rule": "2-4 moments per video, never back to back, never a whole video (kit/stickman/README.md)" }
+ "registry": "kit/hf",
+ "version": "2.0.0",
+ "notes": "Every visual component in kit/hf, generated by kit/hf/tools/registry.py from the module headers (do not hand-edit: document the call in the module's header and add its META line, then --write). 'explains' uses the types in kit/refs/SCENES.md §2; 'looks' = the module's home look + every look a film has used it in ('used_in'); 'match'/'needs' are how kit/qa/precheck.mjs counts it in a film's script; 'timing' is seconds on screen. Short-form templates live in kit/graphics/<id>/meta.json with the same fields.",
+ "components": {
+  "canvas.adopt": {
+   "file": "canvas.js",
+   "call": "C.adopt(st, \"marker-highlight\")                                     a catalog piece (film.py MOUNTS) rides the camera: it",
+   "explains": [
+    "proof",
+    "process"
+   ],
+   "looks": [
+    "canvas_studio"
+   ],
+   "ratios": [
+    "16:9"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.adopt\\s*\\(",
+   "needs": "HF\\.canvas\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "canvas.beam": {
+   "file": "canvas.js",
+   "call": "C.beam(L, [[x, y], ...], t, { dur })                                a glowing gradient line that draws",
+   "explains": [
+    "relationship",
+    "process"
+   ],
+   "looks": [
+    "canvas_studio"
+   ],
+   "ratios": [
+    "16:9"
+   ],
+   "used_in": [
+    "chakra-redline",
+    "kit-v10-sample"
+   ],
+   "match": "\\b\\w+\\.beam\\s*\\(",
+   "needs": "HF\\.canvas\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "canvas.big": {
+   "file": "canvas.js",
+   "call": "C.big(L, \"GRINDING DSA\", x, y, t, { size })                         giant condensed caps (put on \"far\": behind him)",
+   "explains": [
+    "emphasis",
+    "quantity"
+   ],
+   "looks": [
+    "canvas_studio"
+   ],
+   "ratios": [
+    "16:9"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.big\\s*\\(",
+   "needs": "HF\\.canvas\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "canvas.blocks": {
+   "file": "canvas.js",
+   "call": "C.blocks(L, [[x, y, w, h, colour]], t)                              pastel blocks that pop in (decor, for depth on \"far\")",
+   "explains": [
+    "structure",
+    "mechanism"
+   ],
+   "looks": [
+    "canvas_studio"
+   ],
+   "ratios": [
+    "16:9"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.blocks\\s*\\(",
+   "needs": "HF\\.canvas\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "canvas.cam": {
+   "file": "canvas.js",
+   "call": "C.cam(t, { x, y, z }, { dur, ease })                              // glide / push / whip (motion blur by speed)",
+   "explains": [
+    "structure"
+   ],
+   "looks": [
+    "canvas_studio"
+   ],
+   "ratios": [
+    "16:9"
+   ],
+   "used_in": [
+    "chakra-redline",
+    "kit-v10-sample"
+   ],
+   "match": "\\b\\w+\\.cam\\s*\\(",
+   "needs": "HF\\.canvas\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "canvas.card": {
+   "file": "canvas.js",
+   "call": "C.card(L, x, y, w, h, t, { html, ry, from })                        a 3D card that lands (z -420, rotateY) and drifts",
+   "explains": [
+    "definition",
+    "proof"
+   ],
+   "looks": [
+    "canvas_studio"
+   ],
+   "ratios": [
+    "16:9"
+   ],
+   "used_in": [
+    "chakra-redline",
+    "kit-v10-sample"
+   ],
+   "match": "\\b\\w+\\.card\\s*\\(",
+   "needs": "HF\\.canvas\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "canvas.chart": {
+   "file": "canvas.js",
+   "call": "C.chart(L, x, y, w, h, { pts, keys: [{ t, u, dur }], land })        a line chart: gradient stroke, a glowing tip that",
+   "explains": [
+    "quantity",
+    "comparison"
+   ],
+   "looks": [
+    "canvas_studio"
+   ],
+   "ratios": [
+    "16:9"
+   ],
+   "used_in": [
+    "chakra-redline"
+   ],
+   "match": "\\b\\w+\\.chart\\s*\\(",
+   "needs": "HF\\.canvas\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "canvas.speaker": {
+   "file": "canvas.js",
+   "call": "C.speaker(\"cutout\", [{ t, mode: \"stage\" | \"card\", x, y, s, w, h }], { plate: \"room\" })   his cut-out on the stage",
+   "explains": [
+    "structure"
+   ],
+   "looks": [
+    "canvas_studio"
+   ],
+   "ratios": [
+    "16:9"
+   ],
+   "used_in": [
+    "chakra-redline",
+    "kit-v10-sample"
+   ],
+   "match": "\\b\\w+\\.speaker\\s*\\(",
+   "needs": "HF\\.canvas\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "canvas.window": {
+   "file": "canvas.js",
+   "call": "C.window(L, x, y, w, h, { img, url, ry, rx })                       a light browser window in 3D",
+   "explains": [
+    "proof",
+    "instruction"
+   ],
+   "looks": [
+    "canvas_studio"
+   ],
+   "ratios": [
+    "16:9"
+   ],
+   "used_in": [
+    "chakra-redline",
+    "kit-v10-sample"
+   ],
+   "match": "\\b\\w+\\.window\\s*\\(",
+   "needs": "HF\\.canvas\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "night.badge": {
+   "file": "night.js",
+   "call": "N.badge(id, size)                               html: the contender's real app icon + its name",
+   "explains": [
+    "definition"
+   ],
+   "looks": [
+    "night"
+   ],
+   "ratios": [
+    "16:9"
+   ],
+   "used_in": [
+    "ai-portfolio"
+   ],
+   "match": "\\b\\w+\\.badge\\s*\\(",
+   "needs": "HF\\.night\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "night.bars": {
+   "file": "night.js",
+   "call": "N.bars(par, x, y, w, { title, src, rows: [{ name, v, color }], at, max })   a small sourced bar chart",
+   "explains": [
+    "quantity",
+    "comparison"
+   ],
+   "looks": [
+    "night"
+   ],
+   "ratios": [
+    "16:9"
+   ],
+   "used_in": [
+    "ai-portfolio"
+   ],
+   "match": "\\b\\w+\\.bars\\s*\\(",
+   "needs": "HF\\.night\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "night.card": {
+   "file": "night.js",
+   "call": "N.card(par, x, y, w, h, html)                   a dark glass card",
+   "explains": [
+    "definition",
+    "proof"
+   ],
+   "looks": [
+    "night"
+   ],
+   "ratios": [
+    "16:9"
+   ],
+   "used_in": [
+    "ai-portfolio",
+    "reverse-engineer"
+   ],
+   "match": "\\b\\w+\\.card\\s*\\(",
+   "needs": "HF\\.night\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "night.chapter": {
+   "file": "night.js",
+   "call": "N.chapter(t0, t1, \"02\", \"the launch\", sub)      a chapter card (dark grid, mono number, the contenders' dots)",
+   "explains": [
+    "structure"
+   ],
+   "looks": [
+    "night"
+   ],
+   "ratios": [
+    "16:9"
+   ],
+   "used_in": [
+    "ai-portfolio",
+    "reverse-engineer"
+   ],
+   "match": "\\b\\w+\\.chapter\\s*\\(",
+   "needs": "HF\\.night\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "night.chip": {
+   "file": "night.js",
+   "call": "N.chip(par, x, y, html, style)                  a dark pill",
+   "explains": [
+    "definition"
+   ],
+   "looks": [
+    "night"
+   ],
+   "ratios": [
+    "16:9"
+   ],
+   "used_in": [
+    "ai-portfolio",
+    "reverse-engineer"
+   ],
+   "match": "\\b\\w+\\.chip\\s*\\(",
+   "needs": "HF\\.night\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "night.pip": {
+   "file": "night.js",
+   "call": "N.pip(a, b, { video: \"pip\", face: (t) => [cx, cy, head_w], at: [[t, cx, cy, d], ...] })   a pickup camera as a",
+   "explains": [
+    "proof",
+    "structure"
+   ],
+   "looks": [
+    "night"
+   ],
+   "ratios": [
+    "16:9"
+   ],
+   "used_in": [
+    "ai-portfolio",
+    "reverse-engineer"
+   ],
+   "match": "\\b\\w+\\.pip\\s*\\(",
+   "needs": "HF\\.night\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "night.stamp": {
+   "file": "night.js",
+   "call": "N.stamp(par, text, x, y, t, { color, rot })     a verdict stamp (his words only)",
+   "explains": [
+    "emphasis"
+   ],
+   "looks": [
+    "night"
+   ],
+   "ratios": [
+    "16:9"
+   ],
+   "used_in": [
+    "ai-portfolio",
+    "reverse-engineer"
+   ],
+   "match": "\\b\\w+\\.stamp\\s*\\(",
+   "needs": "HF\\.night\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "night.win": {
+   "file": "night.js",
+   "call": "N.win(par, x, y, w, h, { src, start, dur, media, url, team })   a dark browser window playing a real recording",
+   "explains": [
+    "proof",
+    "instruction"
+   ],
+   "looks": [
+    "night"
+   ],
+   "ratios": [
+    "16:9"
+   ],
+   "used_in": [
+    "ai-portfolio",
+    "reverse-engineer"
+   ],
+   "match": "\\b\\w+\\.win\\s*\\(",
+   "needs": "HF\\.night\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "night.word": {
+   "file": "night.js",
+   "call": "N.word(text, a, b, { x, y, size, grad, color, align })   giant type on the wall behind him",
+   "explains": [
+    "emphasis"
+   ],
+   "looks": [
+    "night"
+   ],
+   "ratios": [
+    "16:9"
+   ],
+   "used_in": [
+    "ai-portfolio"
+   ],
+   "match": "\\b\\w+\\.word\\s*\\(",
+   "needs": "HF\\.night\\s*\\(",
+   "words_only": true,
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "nightReel.pip": {
+   "file": "night_reel.js",
+   "call": "N.pip(a, b, { at: [[t, cx, cy, d], ...], face: (t) => [cx, cy, head_w], video: \"pip\" })   a face circle",
+   "explains": [
+    "proof",
+    "structure"
+   ],
+   "looks": [
+    "night"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [
+    "reverse-engineer"
+   ],
+   "match": "\\b\\w+\\.pip\\s*\\(",
+   "needs": "HF\\.nightReel\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "nightReel.stamp": {
+   "file": "night_reel.js",
+   "call": "(N.stamp(..., { db }) sets its hit's level; N.word(..., { over: true }) marks a hero word meant to cross the face;",
+   "explains": [
+    "emphasis"
+   ],
+   "looks": [
+    "night"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [
+    "ai-portfolio",
+    "reverse-engineer"
+   ],
+   "match": "\\b\\w+\\.stamp\\s*\\(",
+   "needs": "HF\\.nightReel\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "nightReel.win": {
+   "file": "night_reel.js",
+   "call": "N.win(par, x, y, w, h, { src, start, dur, media, url, team, label, srcW, srcH })   a dark browser window",
+   "explains": [
+    "proof",
+    "instruction"
+   ],
+   "looks": [
+    "night"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [
+    "ai-portfolio",
+    "reverse-engineer"
+   ],
+   "match": "\\b\\w+\\.win\\s*\\(",
+   "needs": "HF\\.nightReel\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "nightReel.word": {
+   "file": "night_reel.js",
+   "call": "(N.stamp(..., { db }) sets its hit's level; N.word(..., { over: true }) marks a hero word meant to cross the face;",
+   "explains": [
+    "emphasis"
+   ],
+   "looks": [
+    "night"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [
+    "ai-portfolio",
+    "reverse-engineer"
+   ],
+   "match": "\\b\\w+\\.word\\s*\\(",
+   "needs": "HF\\.nightReel\\s*\\(",
+   "words_only": true,
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "paper.chart": {
+   "file": "paper.js",
+   "call": "P.chart(par, { x, y, w, h, values, labels, at, dur, title })  graph paper, axes and a line that draws itself",
+   "explains": [
+    "quantity"
+   ],
+   "looks": [
+    "paper_collage"
+   ],
+   "ratios": [
+    "9:16",
+    "16:9"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.chart\\s*\\(",
+   "needs": "HF\\.paper\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "paper.clipping": {
+   "file": "paper.js",
+   "call": "P.clipping(par, { title, body, x, y, w, rot, at })      a newspaper clipping with a headline",
+   "explains": [
+    "proof"
+   ],
+   "looks": [
+    "paper_collage"
+   ],
+   "ratios": [
+    "9:16",
+    "16:9"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.clipping\\s*\\(",
+   "needs": "HF\\.paper\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "paper.hero": {
+   "file": "paper.js",
+   "call": "P.hero(par, src, { x, y, h, at, from: \"drop\"|\"rise\"|\"pop\", bob, shadow })   a cut-out object (kit/look/objects.py)",
+   "explains": [
+    "emphasis",
+    "proof"
+   ],
+   "looks": [
+    "paper_collage"
+   ],
+   "ratios": [
+    "9:16",
+    "16:9"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.hero\\s*\\(",
+   "needs": "HF\\.paper\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "paper.ink": {
+   "file": "paper.js",
+   "call": "P.ink(par, box)                                         red marker: HF.annotate in the preset's red (circle, arrow, note)",
+   "explains": [
+    "emphasis"
+   ],
+   "looks": [
+    "paper_collage"
+   ],
+   "ratios": [
+    "9:16",
+    "16:9"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.ink\\s*\\(",
+   "needs": "HF\\.paper\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "paper.phone": {
+   "file": "paper.js",
+   "call": "P.phone(par, src, { x, y, h, at, rot })                 a phone with an image (or HTML) on its screen",
+   "explains": [
+    "proof"
+   ],
+   "looks": [
+    "paper_collage"
+   ],
+   "ratios": [
+    "9:16",
+    "16:9"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.phone\\s*\\(",
+   "needs": "HF\\.paper\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "paper.polaroid": {
+   "file": "paper.js",
+   "call": "P.polaroid(par, src, { x, y, w, rot, at, caption })     a photo in a white frame, thrown in",
+   "explains": [
+    "proof",
+    "story"
+   ],
+   "looks": [
+    "paper_collage"
+   ],
+   "ratios": [
+    "9:16",
+    "16:9"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.polaroid\\s*\\(",
+   "needs": "HF\\.paper\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "paper.stamp": {
+   "file": "paper.js",
+   "call": "P.stamp(par, \"THIS TOY IS|EVERYWHERE.\", { x, y, size, at, per, color, words })  bold caps slammed in, line by line",
+   "explains": [
+    "emphasis"
+   ],
+   "looks": [
+    "paper_collage"
+   ],
+   "ratios": [
+    "9:16",
+    "16:9"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.stamp\\s*\\(",
+   "needs": "HF\\.paper\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "paper.tag": {
+   "file": "paper.js",
+   "call": "P.tag(par, text, { x, y, rot, at, color })              a torn red price tag",
+   "explains": [
+    "quantity",
+    "definition"
+   ],
+   "looks": [
+    "paper_collage"
+   ],
+   "ratios": [
+    "9:16",
+    "16:9"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.tag\\s*\\(",
+   "needs": "HF\\.paper\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "paper.tape": {
+   "file": "paper.js",
+   "call": "P.tape(par, \"LABUBU\", { x, y, rot, at, size })          a masking-tape label, typewriter text",
+   "explains": [
+    "emphasis"
+   ],
+   "looks": [
+    "paper_collage"
+   ],
+   "ratios": [
+    "9:16",
+    "16:9"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.tape\\s*\\(",
+   "needs": "HF\\.paper\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "paper.ticket": {
+   "file": "paper.js",
+   "call": "P.ticket(par, { title, value, sub, x, y, w, rot, at })  a torn yellow ticket with one big number",
+   "explains": [
+    "proof",
+    "quantity"
+   ],
+   "looks": [
+    "paper_collage"
+   ],
+   "ratios": [
+    "9:16",
+    "16:9"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.ticket\\s*\\(",
+   "needs": "HF\\.paper\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "annotate": {
+   "file": "annotate.js",
+   "call": "const an = HF.annotate(K, layer, { x, y, w, h, srcW: 1728, color: C.acc, avoid: [[x, y, w, h]] });",
+   "explains": [
+    "proof",
+    "code",
+    "instruction"
+   ],
+   "looks": [
+    "paper_studio",
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "ai-workflows"
+   ],
+   "match": "\\bHF\\.annotate\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "camera": {
+   "file": "scenes.js",
+   "call": "HF.camera(K, st, { framing })",
+   "explains": [
+    "structure"
+   ],
+   "looks": [
+    "paper_studio"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "expensewaale"
+   ],
+   "match": "\\bHF\\.camera\\s*\\(",
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "pieces[].face (from kit/look/grade.py track)",
+     "framing: tag -> W|M|C|SR|SL|PIP|OFF"
+    ],
+    "optional": [
+     "scales",
+     "pip",
+     "mode: 'panel' (9:16)",
+     "hideAt"
+    ]
+   },
+   "timing": {
+    "min": 0,
+    "max": null
+   },
+   "assets": [
+    "the graded A-roll video"
+   ],
+   "fallback": null,
+   "preview": "previews/camera_side.jpg"
+  },
+  "card": {
+   "file": "scenes.js",
+   "call": "HF.card(K, layer, x, y, w, h, html)",
+   "explains": [
+    "definition",
+    "proof"
+   ],
+   "looks": [
+    "paper_studio",
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "expensewaale"
+   ],
+   "match": "\\bHF\\.card\\s*\\(",
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "x",
+     "y",
+     "w"
+    ],
+    "optional": [
+     "h",
+     "html"
+    ]
+   },
+   "timing": {
+    "min": 1.5,
+    "ideal": 3,
+    "max": 8
+   },
+   "assets": [],
+   "fallback": "pill",
+   "preview": "previews/screen.jpg"
+  },
+  "chapter": {
+   "file": "scenes.js",
+   "call": "HF.chapter(K, st.top, a, b, num, name)",
+   "explains": [
+    "structure"
+   ],
+   "looks": [
+    "paper_studio"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "expensewaale"
+   ],
+   "match": "\\bHF\\.chapter\\s*\\(",
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "a",
+     "b",
+     "name"
+    ],
+    "optional": [
+     "num"
+    ]
+   },
+   "timing": {
+    "min": 5,
+    "ideal": 20,
+    "max": null
+   },
+   "assets": [],
+   "fallback": null,
+   "preview": "previews/diagram.jpg"
+  },
+  "chat": {
+   "file": "scenes.js",
+   "call": "HF.chat(K, layer, { msgs, thinking })",
+   "explains": [
+    "conversation",
+    "instruction"
+   ],
+   "looks": [
+    "paper_studio",
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "expensewaale"
+   ],
+   "match": "\\bHF\\.chat\\s*\\(",
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "msgs [{from: you|ai, text, t, cps?}]"
+    ],
+    "optional": [
+     "title (generic, no brand logo)",
+     "thinking [t0, t1]",
+     "x",
+     "y",
+     "w",
+     "h"
+    ]
+   },
+   "timing": {
+    "min": 3,
+    "ideal": 5,
+    "max": 10
+   },
+   "assets": [],
+   "fallback": "card",
+   "preview": "previews/chat.jpg"
+  },
+  "code": {
+   "file": "code.js",
+   "call": "HF.code(K, layer, { lines, lang, title }) then .show/.typeIn/.highlight/.focus/.add/.remove/.scrollTo",
+   "explains": [
+    "code",
+    "instruction",
+    "mechanism"
+   ],
+   "looks": [
+    "paper_studio",
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16 (short lines)"
+   ],
+   "used_in": [
+    "xchakra"
+   ],
+   "match": "\\bHF\\.code\\s*\\(",
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "lines[]"
+    ],
+    "optional": [
+     "lang js|py|sh|json",
+     "title",
+     "theme light|dark",
+     "size (>= 26)"
+    ]
+   },
+   "timing": {
+    "min": 4,
+    "ideal": 8,
+    "max": 20
+   },
+   "assets": [
+    "real code from the project"
+   ],
+   "fallback": "card",
+   "preview": "previews/code_diff.jpg",
+   "rule": "real code only; at most ~10 visible lines; highlight the line being talked about; calls in time order"
+  },
+  "collage": {
+   "file": "collage.js",
+   "call": "const cg = HF.collage(K, layer, { x: 0, y: 0, w: 1080, h: 1920, seed: 11 });  // a 3D stage + a camera rig",
+   "explains": [
+    "proof",
+    "comparison",
+    "story"
+   ],
+   "looks": [
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bHF\\.collage\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "compare": {
+   "file": "scenes.js",
+   "call": "HF.compare(K, layer, { left, right, t, verdict })",
+   "explains": [
+    "comparison"
+   ],
+   "looks": [
+    "paper_studio",
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9"
+   ],
+   "used_in": [],
+   "match": "\\bHF\\.compare\\s*\\(",
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "left {title, rows[]}",
+     "right {title, rows[]}",
+     "t"
+    ],
+    "optional": [
+     "tone",
+     "rowsAt[]",
+     "verdict {side, t}",
+     "x",
+     "y",
+     "w"
+    ]
+   },
+   "timing": {
+    "min": 3,
+    "ideal": 5,
+    "max": 10
+   },
+   "assets": [],
+   "fallback": "side",
+   "preview": "previews/compare.jpg",
+   "rule": "rows align: row k on the left answers row k on the right"
+  },
+  "diagram": {
+   "file": "diagram.js",
+   "call": "HF.diagram(K, layer, { nodes, edges, layout, shape }) then .show/.reveal/.connect/.focus/.overview/.flow/.done/.note/.highlight",
+   "explains": [
+    "process",
+    "relationship",
+    "mechanism",
+    "structure"
+   ],
+   "looks": [
+    "paper_studio",
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16 (layout column)"
+   ],
+   "used_in": [
+    "expensewaale"
+   ],
+   "match": "\\bHF\\.diagram\\s*\\(",
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "nodes [{id, label, sub?, icon?, x?, y?}]"
+    ],
+    "optional": [
+     "edges [[from, to, curve?]]",
+     "layout row|column|grid",
+     "shape circle|card",
+     "title",
+     "steps:false"
+    ]
+   },
+   "timing": {
+    "min": 3,
+    "ideal": 8,
+    "max": 30
+   },
+   "assets": [],
+   "fallback": "flow_steps (shorts) / side words",
+   "preview": "previews/diagram_focus.jpg",
+   "rule": "one diagram per idea that develops across passages: show() it again later instead of redrawing; focus the step being talked about"
+  },
+  "drawIcon": {
+   "file": "kinetic.js",
+   "call": "HF.drawIcon(K, parent, \"rocket\", t, { x, y, size, color, dur })   an icon draws itself on, stroke by stroke (DrawSVG):",
+   "explains": [
+    "structure",
+    "emphasis",
+    "process"
+   ],
+   "looks": [
+    "paper_studio",
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "kit-v10-sample"
+   ],
+   "match": "\\bHF\\.drawIcon\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "endCard": {
+   "file": "scenes.js",
+   "call": "HF.endCard(K, st.full, { t, title, sub, cta, handle })",
+   "explains": [
+    "ask"
+   ],
+   "looks": [
+    "paper_studio"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "expensewaale"
+   ],
+   "match": "\\bHF\\.endCard\\s*\\(",
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "t"
+    ],
+    "optional": [
+     "title",
+     "sub",
+     "cta",
+     "handle"
+    ]
+   },
+   "timing": {
+    "min": 2.5,
+    "ideal": 3.5,
+    "max": 6
+   },
+   "assets": [],
+   "fallback": null,
+   "preview": "previews/endCard.jpg"
+  },
+  "insert": {
+   "file": "scenes.js",
+   "call": "HF.insert(K, st, a, b, { keep, dark })",
+   "explains": [
+    "structure"
+   ],
+   "looks": [
+    "paper_studio"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "expensewaale"
+   ],
+   "match": "\\bHF\\.insert\\s*\\(",
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "a",
+     "b"
+    ],
+    "optional": [
+     "keep",
+     "dark",
+     "sfx"
+    ]
+   },
+   "timing": {
+    "min": 2,
+    "ideal": 6,
+    "max": 15
+   },
+   "assets": [],
+   "fallback": "side",
+   "preview": "previews/diagram.jpg"
+  },
+  "kinetic": {
+   "file": "kinetic.js",
+   "call": "const kt = HF.kinetic(K, parent, { text: \"Four *hours* to edit\", at: t, style: \"slam\", x, y, w, size })",
+   "explains": [
+    "emphasis",
+    "definition"
+   ],
+   "looks": [
+    "paper_studio",
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "kit-v10-sample",
+    "guest-podcast",
+    "xchakra"
+   ],
+   "match": "\\bHF\\.kinetic\\s*\\(",
+   "words_only": true,
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "lowerThird": {
+   "file": "scenes.js",
+   "call": "HF.lowerThird(K, st.top, { name, line, t })",
+   "explains": [
+    "structure"
+   ],
+   "looks": [
+    "paper_studio",
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "expensewaale"
+   ],
+   "match": "\\bHF\\.lowerThird\\s*\\(",
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "name",
+     "t"
+    ],
+    "optional": [
+     "line",
+     "hold",
+     "x",
+     "y"
+    ]
+   },
+   "timing": {
+    "min": 3,
+    "ideal": 4.2,
+    "max": 6
+   },
+   "assets": [],
+   "fallback": null,
+   "preview": "previews/lowerThird.jpg",
+   "rule": "once, in the first 2 s, on the speaker"
+  },
+  "morph": {
+   "file": "kinetic.js",
+   "call": "HF.morph(K, parent, [\"x\", \"check\"], [t], { x, y, size, color })   one stroke icon becomes the next (MorphSVG):",
+   "explains": [
+    "comparison",
+    "emphasis"
+   ],
+   "looks": [
+    "paper_studio",
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "kit-v10-sample"
+   ],
+   "match": "\\bHF\\.morph\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "phone": {
+   "file": "scenes.js",
+   "call": "HF.phone(K, layer, src, cx, cy, h, start, dur, media, rot)",
+   "explains": [
+    "proof"
+   ],
+   "looks": [
+    "paper_studio"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bHF\\.phone\\s*\\(",
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "src (9:16 mp4)"
+    ],
+    "optional": [
+     "rot"
+    ]
+   },
+   "timing": {
+    "min": 2,
+    "ideal": 4,
+    "max": 10
+   },
+   "assets": [
+    "vertical B-roll"
+   ],
+   "fallback": "win",
+   "preview": null
+  },
+  "pill": {
+   "file": "scenes.js",
+   "call": "HF.pill(K, layer, x, y, html)",
+   "explains": [
+    "emphasis",
+    "structure"
+   ],
+   "looks": [
+    "paper_studio",
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "expensewaale"
+   ],
+   "match": "\\bHF\\.pill\\s*\\(",
+   "words_only": true,
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "x",
+     "y",
+     "html"
+    ],
+    "optional": []
+   },
+   "timing": {
+    "min": 1,
+    "ideal": 2,
+    "max": 6
+   },
+   "assets": [],
+   "fallback": null,
+   "preview": "previews/camera_side.jpg"
+  },
+  "race": {
+   "file": "explain.js",
+   "call": "HF.race(K, layer, { x, y, w, data, t, dur, title, highlight })",
+   "explains": [
+    "quantity",
+    "comparison",
+    "chronology"
+   ],
+   "looks": [
+    "paper_studio"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16 (w ~ 960, rowH ~ 110)"
+   ],
+   "used_in": [],
+   "match": "\\bHF\\.race\\s*\\(",
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "data: kit/hf/tools/arena_race.py output (or the same shape from another real source)"
+    ],
+    "optional": [
+     "rowH",
+     "min",
+     "max",
+     "highlight",
+     "title"
+    ]
+   },
+   "timing": {
+    "min": 5,
+    "ideal": 8,
+    "max": 14
+   },
+   "assets": [
+    "race.json from real snapshots"
+   ],
+   "fallback": "bar_compare",
+   "preview": "previews/race.jpg",
+   "rule": "real snapshots only, the source line stays on screen; 4-8 rows; worth it only when the order actually changes"
+  },
+  "scramble": {
+   "file": "polish.js",
+   "call": "HF.scramble(K, el, 'Claude Opus 5.5', t, { dur })",
+   "explains": [
+    "emphasis",
+    "definition"
+   ],
+   "looks": [
+    "paper_studio",
+    "pastel_box"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "ai-workflows"
+   ],
+   "match": "\\bHF\\.scramble\\s*\\(",
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "el",
+     "text"
+    ],
+    "optional": [
+     "dur (0.8)",
+     "from",
+     "seed"
+    ]
+   },
+   "timing": {
+    "min": 0.5,
+    "ideal": 0.9,
+    "max": 1.6
+   },
+   "assets": [],
+   "fallback": "words",
+   "preview": "previews/scramble.jpg",
+   "rule": "a reveal (a model name, a secret, a key): once or twice a video at most, or it becomes a gimmick"
+  },
+  "screen": {
+   "file": "screen.js",
+   "call": "HF.screen(K, layer, { src|img, srcW, srcH, ... }) then .zoom/.reset/.pan/.highlight/.arrow/.cursor/.callout/.blur",
+   "explains": [
+    "instruction",
+    "proof"
+   ],
+   "looks": [
+    "paper_studio"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16 (zoomed crops)"
+   ],
+   "used_in": [
+    "expensewaale"
+   ],
+   "match": "\\bHF\\.screen\\s*\\(",
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "src (screen recording mp4) or img",
+     "srcW",
+     "srcH"
+    ],
+    "optional": [
+     "chrome browser|window|none",
+     "url",
+     "start",
+     "dur",
+     "mediaStart",
+     "fit width|contain"
+    ]
+   },
+   "timing": {
+    "min": 4,
+    "ideal": 10,
+    "max": 40
+   },
+   "assets": [
+    "a screen recording (OBS / QuickTime) or a screenshot"
+   ],
+   "fallback": "win",
+   "preview": "previews/screen.jpg",
+   "rule": "coordinates in source pixels from kit/hf/tools/locate.py or grid.py; annotate only while the screen is still; blur anything private"
+  },
+  "scribble": {
+   "file": "scribble.js",
+   "call": "const sc = HF.scribble(K, panel, S, { at: 13.45, box: [x, y, w, h], from: 13.7, until: 17.4 });",
+   "explains": [
+    "emphasis",
+    "story"
+   ],
+   "looks": [
+    "paper_studio",
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "ai-workflows"
+   ],
+   "match": "\\bHF\\.scribble\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "scroll": {
+   "file": "scenes.js",
+   "call": "const I = HF.insert(K, st, a, b);  HF.win(K, I, x, y, w, h, url, img); HF.scroll(K, win, 0, -900, t, dur)",
+   "explains": [
+    "proof",
+    "instruction"
+   ],
+   "looks": [
+    "paper_studio"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "expensewaale"
+   ],
+   "match": "\\bHF\\.scroll\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "shaderBg": {
+   "file": "shaders.js",
+   "call": "HF.shaderBg(K, parent, \"grain\", { a, b, colors, speed, params, opacity, x, y, w, h })   a moving background layer",
+   "explains": [
+    "structure",
+    "emphasis",
+    "story"
+   ],
+   "looks": [
+    "paper_studio",
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "kit-v10-sample"
+   ],
+   "match": "\\bHF\\.shaderBg\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "shake": {
+   "file": "kinetic.js",
+   "call": "HF.shake(K, el, t, { strength, wiggles })   a designed \"no\": a quick decaying side-to-side shake (CustomWiggle) and the",
+   "explains": [
+    "emphasis"
+   ],
+   "looks": [
+    "paper_studio",
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "kit-v10-sample"
+   ],
+   "match": "\\bHF\\.shake\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "side": {
+   "file": "scenes.js",
+   "call": "HF.side(K, st, a, b)",
+   "explains": [
+    "definition",
+    "emphasis",
+    "proof",
+    "conversation"
+   ],
+   "looks": [
+    "paper_studio"
+   ],
+   "ratios": [
+    "16:9"
+   ],
+   "used_in": [
+    "expensewaale"
+   ],
+   "match": "\\bHF\\.side\\s*\\(",
+   "words_only": true,
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "a",
+     "b"
+    ],
+    "optional": []
+   },
+   "timing": {
+    "min": 1.5,
+    "ideal": 4,
+    "max": 10
+   },
+   "assets": [],
+   "fallback": null,
+   "preview": "previews/camera_side.jpg",
+   "rule": "content column x 110-830 with framing SR, or 1150-1830 with SL"
+  },
+  "sketch": {
+   "file": "sketch.js",
+   "call": "const sk = HF.sketch(K, layer, { x: 60, y: 420, w: 960, h: 1060, seed: 7 });",
+   "explains": [
+    "process",
+    "relationship",
+    "quantity",
+    "comparison"
+   ],
+   "looks": [
+    "paper_studio",
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "ai-workflows"
+   ],
+   "match": "\\bHF\\.sketch\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "stack": {
+   "file": "explain.js",
+   "call": "HF.stack(K, layer, { cx, cy, w, layers: [{ label, sub }], t, explodeAt, focus: [{ at, i }], collapseAt })",
+   "explains": [
+    "structure",
+    "mechanism",
+    "relationship"
+   ],
+   "looks": [
+    "paper_studio",
+    "pastel_box"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16 (labelSide right, w ~ 380)"
+   ],
+   "used_in": [
+    "ai-workflows"
+   ],
+   "match": "\\bHF\\.stack\\s*\\(",
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "layers (bottom first, 3-6)"
+    ],
+    "optional": [
+     "focus",
+     "focusEnd",
+     "collapseAt",
+     "labelSide",
+     "gap",
+     "fs"
+    ]
+   },
+   "timing": {
+    "min": 3,
+    "ideal": 6,
+    "max": 12
+   },
+   "assets": [],
+   "fallback": "diagram",
+   "preview": "previews/stack.jpg",
+   "rule": "only for things that really are layered (each sits on the one below); focus the layer being talked about"
+  },
+  "sweep": {
+   "file": "polish.js",
+   "call": "HF.sweep(K, el, t, { mode: 'glare' | 'beam' | 'text', onDark })",
+   "explains": [
+    "emphasis"
+   ],
+   "looks": [
+    "paper_studio",
+    "pastel_box"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "ai-workflows",
+    "xchakra"
+   ],
+   "match": "\\bHF\\.sweep\\s*\\(",
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "an element that is already on screen"
+    ],
+    "optional": [
+     "mode",
+     "dur",
+     "color",
+     "onDark",
+     "width (beam)"
+    ]
+   },
+   "timing": {
+    "min": 0.6,
+    "ideal": 0.9,
+    "max": 1.8
+   },
+   "assets": [],
+   "fallback": null,
+   "preview": "previews/sweep.jpg",
+   "rule": "polish for the moment a name, price or number lands: one per moment, a few per video, never on every card"
+  },
+  "terminal": {
+   "file": "code.js",
+   "call": "HF.terminal(K, layer, {...}) then .cmd/.out/.spinner",
+   "explains": [
+    "code",
+    "instruction",
+    "proof"
+   ],
+   "looks": [
+    "paper_studio",
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bHF\\.terminal\\s*\\(",
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "commands"
+    ],
+    "optional": [
+     "title",
+     "prompt",
+     "size"
+    ]
+   },
+   "timing": {
+    "min": 3,
+    "ideal": 6,
+    "max": 15
+   },
+   "assets": [
+    "real commands and real output"
+   ],
+   "fallback": "code",
+   "preview": "previews/terminal.jpg",
+   "rule": "never invent output: numbers come from real runs"
+  },
+  "tiltIn": {
+   "file": "polish.js",
+   "call": "HF.tiltIn(K, el, t, { rot, scale, dur }) or HF.screen(...).tilt(a, b)",
+   "explains": [
+    "instruction",
+    "proof"
+   ],
+   "looks": [
+    "paper_studio",
+    "pastel_box"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "ai-workflows",
+    "xchakra"
+   ],
+   "match": "\\bHF\\.tiltIn\\s*\\(",
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "an element (a window, a screen demo box, a phone)"
+    ],
+    "optional": [
+     "rot (28)",
+     "scale (0.84)",
+     "y",
+     "dur (0.9)",
+     "origin"
+    ]
+   },
+   "timing": {
+    "min": 0.6,
+    "ideal": 0.9,
+    "max": 1.2
+   },
+   "assets": [],
+   "fallback": "screen",
+   "preview": "previews/tilt.jpg",
+   "rule": "the entrance of a real screen right before a demo ('let me show you'); pair with the box shrinking aside"
+  },
+  "tokens": {
+   "file": "explain.js",
+   "call": "HF.tokens(K, layer, { x, y, w, data, t, step, temps: [{ at, T }] })",
+   "explains": [
+    "mechanism"
+   ],
+   "looks": [
+    "paper_studio"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16 (w ~ 960)"
+   ],
+   "used_in": [],
+   "match": "\\bHF\\.tokens\\s*\\(",
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "data: kit/hf/tools/nexttoken.py output (a real model's top-k per step)"
+    ],
+    "optional": [
+     "k",
+     "fs",
+     "temps (needs --temps in the data)",
+     "enter: false (settled on frame 1)"
+    ]
+   },
+   "timing": {
+    "min": 4,
+    "ideal": 8,
+    "max": 14
+   },
+   "assets": [
+    "tokens.json from a real model run"
+   ],
+   "fallback": "words",
+   "preview": "previews/tokens.jpg",
+   "rule": "real probabilities only, the model named on screen; 3-6 steps; the temperature beat only when the script talks about randomness"
+  },
+  "win": {
+   "file": "scenes.js",
+   "call": "HF.win(K, layer, x, y, w, h, url, img) + HF.scroll(K, win, y0, y1, t, dur)",
+   "explains": [
+    "proof",
+    "instruction"
+   ],
+   "looks": [
+    "paper_studio",
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "expensewaale"
+   ],
+   "match": "\\bHF\\.win\\s*\\(",
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "url",
+     "img (a light-mode capture: films/how-i-edit/capture.mjs)"
+    ],
+    "optional": [
+     "dark"
+    ]
+   },
+   "timing": {
+    "min": 2,
+    "ideal": 5,
+    "max": 12
+   },
+   "assets": [
+    "screenshot (tall for scrolling)"
+   ],
+   "fallback": "card",
+   "preview": "previews/screen.jpg"
+  },
+  "agent.chat": {
+   "file": "agent.js",
+   "call": "A.chat(par, x, y, w, h, { name, sub })       -> { me(text, t), them(text, t), file(name, meta, t), send(text, t0, t1) }",
+   "explains": [
+    "conversation"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [
+    "agent-reel"
+   ],
+   "match": "\\b\\w+\\.chat\\s*\\(",
+   "needs": "HF\\.agent\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "agent.connect": {
+   "file": "agent.js",
+   "call": "A.connect(par, x, y, w, names, { title })    -> { set(i, t) }     \"Connect\" -> \"✓ Connected\" on its word",
+   "explains": [
+    "relationship",
+    "instruction"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.connect\\s*\\(",
+   "needs": "HF\\.agent\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "agent.counter": {
+   "file": "agent.js",
+   "call": "A.counter(par, x, y, size, { color, suffix }) -> { run(from, to, t0, dur) }   a number that counts on its word",
+   "explains": [
+    "quantity"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [
+    "agent-reel"
+   ],
+   "match": "\\b\\w+\\.counter\\s*\\(",
+   "needs": "HF\\.agent\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "agent.flood": {
+   "file": "agent.js",
+   "call": "A.flood(par, t0, t1, { n, cols, top })       job cards popping in, each stamped APPLIED (one sound for the run)",
+   "explains": [
+    "quantity",
+    "process"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [
+    "agent-reel"
+   ],
+   "match": "\\b\\w+\\.flood\\s*\\(",
+   "needs": "HF\\.agent\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "agent.inbox": {
+   "file": "agent.js",
+   "call": "A.inbox(par, x, y, w, { title, max })        -> { panel, pre(rows), row(t, { title, sub, tag, kind }), title(text, t), clear(t) }",
+   "explains": [
+    "process",
+    "proof"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [
+    "agent-reel"
+   ],
+   "match": "\\b\\w+\\.inbox\\s*\\(",
+   "needs": "HF\\.agent\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "agent.limits": {
+   "file": "agent.js",
+   "call": "A.limits(par, x, y, w, names, { title })     -> { set(i, v, t) }  per-site daily limit rows, a bar fills to v/10",
+   "explains": [
+    "quantity"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [
+    "agent-reel"
+   ],
+   "match": "\\b\\w+\\.limits\\s*\\(",
+   "needs": "HF\\.agent\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "agent.panel": {
+   "file": "agent.js",
+   "call": "A.panel(par, x, y, w, h, { title, live, avatar }) -> { p, body }   a dark app panel; avatar = html (a real mark) or the orb",
+   "explains": [
+    "proof",
+    "mechanism"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.panel\\s*\\(",
+   "needs": "HF\\.agent\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "agent.title": {
+   "file": "agent.js",
+   "call": "A.title(par, x, y, html, t, until, { size }) big kinetic headline (Montserrat 900)",
+   "explains": [
+    "structure"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [
+    "agent-reel"
+   ],
+   "match": "\\b\\w+\\.title\\s*\\(",
+   "needs": "HF\\.agent\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "agent.toast": {
+   "file": "agent.js",
+   "call": "A.toast(par, y, title, sub, t, until, kind)  a restriction toast (red by default)",
+   "explains": [
+    "emphasis",
+    "proof"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [
+    "agent-reel"
+   ],
+   "match": "\\b\\w+\\.toast\\s*\\(",
+   "needs": "HF\\.agent\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "agent.week": {
+   "file": "agent.js",
+   "call": "A.week(par, x, y, w, h, { title })           -> { add(day, label, t) }   Mon-Fri, interview blocks drop in",
+   "explains": [
+    "chronology"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [
+    "agent-reel"
+   ],
+   "match": "\\b\\w+\\.week\\s*\\(",
+   "needs": "HF\\.agent\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "arrow": {
+   "file": "studio.js",
+   "call": "arrow(par, x0, y0, x1, y1, t)",
+   "explains": [
+    "relationship",
+    "process"
+   ],
+   "looks": [
+    "pastel_box",
+    "night"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "ai-workflows",
+    "claude-makes-claude",
+    "xchakra"
+   ],
+   "match": "\\b(?:S\\.)?arrow\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "box": {
+   "file": "box.js",
+   "call": "HF.box(K, st, { shots: HF.box.direct({ beats }).shots, face })",
+   "explains": [
+    "structure"
+   ],
+   "looks": [
+    "pastel_box",
+    "night"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "ai-portfolio",
+    "ai-workflows",
+    "claude-makes-claude",
+    "reverse-engineer",
+    "agent-reel",
+    "xchakra"
+   ],
+   "match": "\\b(?:HF|S)\\.box\\s*\\(",
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "beats[]: { t, show: face|punch|beside|aside|hero|graphic, side, section, card } (or explicit shots[])",
+     "face: [x, y] eyes in the 1920x1080 A-roll"
+    ],
+    "optional": [
+     "shots[].from (flip: the card that turns into the face)",
+     "shots[].zoom / tint",
+     "look: { radius, shadow, persp, faceY }",
+     "format 16:9 | 9:16",
+     "sfx: false"
+    ]
+   },
+   "timing": {
+    "min": 0,
+    "max": null
+   },
+   "assets": [
+    "the graded A-roll video"
+   ],
+   "fallback": null,
+   "preview": "demos/box/box_demo.mp4 (rendered locally)",
+   "rule": "kit/refs/MOTION.md: moves 0.1-0.3 s, holds >= 1.2 s, tiles <= 1 per 20 s at a section return, flip <= 1 per 25 s, face back within 18 s; use instead of HF.camera's layouts, not both"
+  },
+  "box.morph": {
+   "file": "box.js",
+   "call": "HF.box.morph(K, el, from, to, t, dur)",
+   "explains": [
+    "structure"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "ai-workflows"
+   ],
+   "match": "\\bHF\\.box\\.morph\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "emoji": {
+   "file": "emoji.js",
+   "call": "HF.emoji(K, parent, \"fire\", t, { x, y, size, until, loops, speed, pop })   an animated emoji lands at t and plays",
+   "explains": [
+    "emphasis",
+    "story"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "kit-v10-sample"
+   ],
+   "match": "\\bHF\\.emoji\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "flow": {
+   "file": "evidence.js",
+   "call": "S.flow(par, { states: [{ at, x, y, w, h, radius, bg, html, click: [u, v] }], until })   one container carries a",
+   "explains": [
+    "process",
+    "mechanism"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\b(?:S|HF)\\.flow\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "focus": {
+   "file": "evidence.js",
+   "call": "S.focus(L, target, { at, until, line, fill, side, click })   the scene zooms to one card (or one line in it) and",
+   "explains": [
+    "proof",
+    "instruction",
+    "code"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\b(?:S|HF)\\.focus\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "footage.alert": {
+   "file": "footage.js",
+   "call": "F.alert(text, t, { color, dur })           // a full-frame alert: edge glow, a banner, a shake of the shot",
+   "explains": [
+    "emphasis",
+    "proof"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.alert\\s*\\(",
+   "needs": "HF\\.footage\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "footage.behind": {
+   "file": "footage.js",
+   "call": "F.behind(\"0\", a, b, { x: 540, y: 520, size: 900, color: \"#ff4757\" })   // y = top of the line box; page: true = page px; parent: FRONT = over him   // giant typ",
+   "explains": [
+    "emphasis",
+    "quantity"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.behind\\s*\\(",
+   "needs": "HF\\.footage\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "footage.corner": {
+   "file": "footage.js",
+   "call": "F.corner(a, b, { x, y, scale })            // his cut-out in a corner while a takeover fills the frame",
+   "explains": [
+    "structure",
+    "proof"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.corner\\s*\\(",
+   "needs": "HF\\.footage\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "footage.flash": {
+   "file": "footage.js",
+   "call": "F.flash(t, color)                          // a hit-frame flash",
+   "explains": [
+    "emphasis"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.flash\\s*\\(",
+   "needs": "HF\\.footage\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "footage.hud": {
+   "file": "footage.js",
+   "call": "const H = F.hud(x, y, w, { title, at, until })   // a dark glass agent panel: H.cmd(text, t), H.line(text, t, kind)",
+   "explains": [
+    "process",
+    "mechanism"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.hud\\s*\\(",
+   "needs": "HF\\.footage\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "footage.pin": {
+   "file": "footage.js",
+   "call": "F.pin(track, a, b, { label, circle })      // a label (and a hand-drawn ring) on a tracked point [[t, x, y], ...]",
+   "explains": [
+    "proof",
+    "instruction"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.pin\\s*\\(",
+   "needs": "HF\\.footage\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "fromPill": {
+   "file": "studio.js",
+   "call": "fromPill(L, t, x, y, w, h)",
+   "explains": [
+    "structure"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "ai-workflows"
+   ],
+   "match": "\\bfromPill\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "line": {
+   "file": "studio.js",
+   "call": "line(par, \"text with *accent\", t0, { x, y, w, size })",
+   "explains": [
+    "definition",
+    "emphasis",
+    "structure"
+   ],
+   "looks": [
+    "pastel_box",
+    "night"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "ai-portfolio",
+    "ai-workflows",
+    "reverse-engineer",
+    "xchakra"
+   ],
+   "match": "\\bline\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "words_only": true,
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "parallax": {
+   "file": "parallax.js",
+   "call": "HF.parallax(K, parent, \"assets/photo.jpg\", a, b, { depth, x, y, w, h, move, amount, radius })",
+   "explains": [
+    "story",
+    "proof"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bHF\\.parallax\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "quiet": {
+   "file": "evidence.js",
+   "call": "S.quiet(a, b, { depth })              the music steps back (default: out) so a price, a failure or a reaction lands on",
+   "explains": [
+    "emphasis",
+    "story"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "ai-portfolio",
+    "chakra-redline",
+    "claude-makes-claude",
+    "reverse-engineer",
+    "agent-reel",
+    "xchakra"
+   ],
+   "match": "\\b(?:S|HF)\\.quiet\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "say": {
+   "file": "studio.js",
+   "call": "say(par, fromId, toId, { x, y, w, size, stress, br })",
+   "explains": [
+    "emphasis",
+    "definition"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "ai-workflows",
+    "xchakra"
+   ],
+   "match": "\\bsay\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "words_only": true,
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "sc.bars": {
+   "file": "reel.js",
+   "call": "sc.bars(par, x, y, w, h, { values, labels, at, color })   a small bar chart that grows (values are shapes, not data)",
+   "explains": [
+    "quantity",
+    "comparison"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bsc\\.bars\\s*\\(",
+   "needs": "HF\\.reel\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "sc.clock": {
+   "file": "reel.js",
+   "call": "sc.clock(par, cx, cy, { from: \"6:59\", to: \"7:00\", at, flipAt, label })   a big digital clock that flips",
+   "explains": [
+    "chronology",
+    "emphasis"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bsc\\.clock\\s*\\(",
+   "needs": "HF\\.reel\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "sc.connect": {
+   "file": "reel.js",
+   "call": "sc.connect(par, x, y, w, { rows: [{ name, icon, color, onAt }], at, title })   a connectors card, switches flip on",
+   "explains": [
+    "relationship",
+    "instruction"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bsc\\.connect\\s*\\(",
+   "needs": "HF\\.reel\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "sc.ideaCards": {
+   "file": "reel.js",
+   "call": "sc.ideaCards(par, { x, y, w, h, n, at, labels, locked, per })  -> { cards, unlock(t, rows) }   ranked idea cards",
+   "explains": [
+    "comparison",
+    "structure"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bsc\\.ideaCards\\s*\\(",
+   "needs": "HF\\.reel\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "sc.notif": {
+   "file": "reel.js",
+   "call": "sc.notif(par, x, y, w, { app, title, body, at, icon })   a phone notification that drops in",
+   "explains": [
+    "proof",
+    "story"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bsc\\.notif\\s*\\(",
+   "needs": "HF\\.reel\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "sc.prompt": {
+   "file": "reel.js",
+   "call": "sc.prompt(par, x, y, w, h, { title, text, at, cps, typeAt, sub })   a prompt card that types its text",
+   "explains": [
+    "instruction",
+    "conversation"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bsc\\.prompt\\s*\\(",
+   "needs": "HF\\.reel\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "sc.scanGrid": {
+   "file": "reel.js",
+   "call": "sc.scanGrid(par, x, y, w, { cols, rows, at, scanAt, scanDur, doneAt })   recent-video thumbnails scanned + ticked",
+   "explains": [
+    "process",
+    "mechanism"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bsc\\.scanGrid\\s*\\(",
+   "needs": "HF\\.reel\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "sc.shot": {
+   "file": "reel.js",
+   "call": "sc.shot(par, x, y, w, src, { srcW, srcH, at, blur: [[x, y, w, h]], radius })   a screenshot card, private boxes blurred",
+   "explains": [
+    "proof"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bsc\\.shot\\s*\\(",
+   "needs": "HF\\.reel\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "sc.toolPair": {
+   "file": "reel.js",
+   "call": "sc.toolPair(par, x, y, { a: [name, color], b: [name, color], at, per })   two app tiles with an \"or\" between",
+   "explains": [
+    "comparison"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bsc\\.toolPair\\s*\\(",
+   "needs": "HF\\.reel\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "sc.week": {
+   "file": "reel.js",
+   "call": "sc.week(par, x, y, w, { days, at, marks: [{ at, every }] })   a week strip; marks light the days on a cadence",
+   "explains": [
+    "chronology"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bsc\\.week\\s*\\(",
+   "needs": "HF\\.reel\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "scoreboard": {
+   "file": "evidence.js",
+   "call": "S.scoreboard(par, x, y, w, { title, rows: [{ name, color, sub }], at, fmt })  -> { set(i, value, t), win(i, t) }",
+   "explains": [
+    "comparison",
+    "quantity"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\b(?:S|HF)\\.scoreboard\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "strike": {
+   "file": "studio.js",
+   "call": "strike(par, x, y, w, t, target, col, until)",
+   "explains": [
+    "comparison",
+    "emphasis"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "ai-workflows",
+    "xchakra"
+   ],
+   "match": "\\bstrike\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "studio.chapter": {
+   "file": "studio.js",
+   "call": "chapter(t0, t1, num, title, sub, k)",
+   "explains": [
+    "structure"
+   ],
+   "looks": [
+    "pastel_box",
+    "night"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "ai-portfolio",
+    "ai-workflows",
+    "reverse-engineer",
+    "xchakra"
+   ],
+   "match": "\\b(?:S\\.)?chapter\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "studio.endCard": {
+   "file": "studio.js",
+   "call": "S.endCard({ at, title, slots, handles })",
+   "explains": [
+    "ask"
+   ],
+   "looks": [
+    "pastel_box"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\b(?:S\\.)?endCard\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "ui.badge": {
+   "file": "studio_ui.js",
+   "call": "ui.badge(par, x, y, n, at)                                             an unread badge that pops",
+   "explains": [
+    "definition",
+    "proof"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bui\\.badge\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "ui.chat": {
+   "file": "studio_ui.js",
+   "call": "ui.chat(par, x, y, w, h, { title, sub, color })                        an assistant chat -> { card, user(text, t), think(a, b), rows(list) }",
+   "explains": [
+    "conversation"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "xchakra"
+   ],
+   "match": "\\bui\\.chat\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "ui.checklist": {
+   "file": "studio_ui.js",
+   "call": "ui.checklist(par, x, y, w, { title, items, at, per, done: {i: t}, next: {i: t} })   a plan / to-do card",
+   "explains": [
+    "process",
+    "instruction"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "xchakra"
+   ],
+   "match": "\\bui\\.checklist\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "ui.column": {
+   "file": "studio_ui.js",
+   "call": "ui.column(par, x, y, w, { name, color, at })                           a header card that grows with each add(i, t, icon, text)",
+   "explains": [
+    "comparison",
+    "structure"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bui\\.column\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "ui.doc": {
+   "file": "studio_ui.js",
+   "call": "ui.doc(par, x, y, w, { title, rows: [[k, v]], at, per })                a report card with keyed rows",
+   "explains": [
+    "proof",
+    "definition"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bui\\.doc\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "ui.hub": {
+   "file": "studio_ui.js",
+   "call": "ui.hub(par, cx, cy, { at, apps: [{ t, name, icon, dx, dy }] })         the agent orb with apps wired to it",
+   "explains": [
+    "relationship",
+    "mechanism"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bui\\.hub\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "ui.lowerThird": {
+   "file": "studio_ui.js",
+   "call": "ui.lowerThird({ name, accent, pills: [[text, bg, fg]], at, until })    the name title over the face",
+   "explains": [
+    "structure",
+    "definition"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bui\\.lowerThird\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "ui.message": {
+   "file": "studio_ui.js",
+   "call": "ui.message(par, x, y, w, { avatar, color, who, where, text, at })      a Slack-like message (mention: @Name)",
+   "explains": [
+    "conversation",
+    "proof"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bui\\.message\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "ui.note": {
+   "file": "studio_ui.js",
+   "call": "ui.note(par, x, y, w, { kicker, title, sub, at })                      a calm correction / heads-up card",
+   "explains": [
+    "definition",
+    "emphasis"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "xchakra"
+   ],
+   "match": "\\bui\\.note\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "ui.numbered": {
+   "file": "studio_ui.js",
+   "call": "ui.numbered(par, items: [[n, title, color]], { x, y, at, w, gap })     the promise board's numbered cards",
+   "explains": [
+    "process",
+    "instruction",
+    "structure"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bui\\.numbered\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "ui.pointer": {
+   "file": "studio_ui.js",
+   "call": "ui.pointer(par, { from: [x, y], to: [x, y], at, dur, clickAt, rideTo, until })   a mouse pointer that glides and clicks",
+   "explains": [
+    "instruction",
+    "proof"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "xchakra"
+   ],
+   "match": "\\bui\\.pointer\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "ui.pr": {
+   "file": "studio_ui.js",
+   "call": "ui.pr(par, x, y, w, h, { title, branch, base, by, checks, at, tilt })  a pull-request card (tilts in by default)",
+   "explains": [
+    "code",
+    "proof"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bui\\.pr\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "ui.stamp": {
+   "file": "studio_ui.js",
+   "call": "ui.stamp(text, x, y, t, { color, out })                                a rubber stamp on FRONT (\"PR RAISED\")",
+   "explains": [
+    "emphasis",
+    "proof"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "xchakra"
+   ],
+   "match": "\\bui\\.stamp\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "ui.thinking": {
+   "file": "studio_ui.js",
+   "call": "ui.thinking(par, x, y, a, b)                                           three bouncing dots while an agent thinks",
+   "explains": [
+    "mechanism",
+    "process"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bui\\.thinking\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "ui.thread": {
+   "file": "studio_ui.js",
+   "call": "ui.thread(par, x, y, { label, status, rows: [[t, text]], at })         the agent's thread: head + ticked rows",
+   "explains": [
+    "conversation",
+    "story"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bui\\.thread\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "ui.tiles": {
+   "file": "studio_ui.js",
+   "call": "ui.tiles(par, x, y, { people: [[initial, color]], at, per })           a call's video tiles (2x2)",
+   "explains": [
+    "comparison",
+    "structure"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bui\\.tiles\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "ui.toggle": {
+   "file": "studio_ui.js",
+   "call": "ui.toggle(par, x, y, { title, sub, at, onAt, pointerAt, outAt })       a settings switch, clicked by a pointer",
+   "explains": [
+    "comparison",
+    "instruction"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bui\\.toggle\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "ui.workspace": {
+   "file": "studio_ui.js",
+   "call": "ui.workspace(par, x, y, w, h, { team, channels })                      a chat app window with a sidebar -> { card, main }",
+   "explains": [
+    "instruction",
+    "proof",
+    "mechanism"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\bui\\.workspace\\s*\\(",
+   "needs": "HF\\.(studio|reel)\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "redline.card": {
+   "file": "redline.js",
+   "call": "R.card(a, b, { kicker, title, sub, icons, peek })  R.stat  R.list  R.compare  R.print  R.skip  R.endCard  R.peek",
+   "explains": [
+    "definition",
+    "proof"
+   ],
+   "looks": [
+    "redline"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.card\\s*\\(",
+   "needs": "HF\\.redline\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "redline.face": {
+   "file": "redline.js",
+   "call": "R.face([{ t: 0, at: \"full\" }, { t: 12.4, at: \"right\" }, { t: 30, at: \"pip\", in: \"slide\" }])   the speaker",
+   "explains": [
+    "structure"
+   ],
+   "looks": [
+    "redline"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.face\\s*\\(",
+   "needs": "HF\\.redline\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "redline.fig": {
+   "file": "redline.js",
+   "call": "const f = R.fig(L, x, y, w, h, { img | src, srcW, srcH, caption: \"Claude Code / terminal\" })   a screen as a figure",
+   "explains": [
+    "proof"
+   ],
+   "looks": [
+    "redline"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.fig\\s*\\(",
+   "needs": "HF\\.redline\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "redline.head": {
+   "file": "redline.js",
+   "call": "const h = R.head(L, \"github/*reverse-engineer*\", t, { x: 120, y: 160, size: 150 })   *words* get the pen",
+   "explains": [
+    "structure",
+    "emphasis"
+   ],
+   "looks": [
+    "redline"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.head\\s*\\(",
+   "needs": "HF\\.redline\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "redline.label": {
+   "file": "redline.js",
+   "call": "R.sub(L, \"Complete app · 6 hours\", t, { x, y })  R.label(L, x, y, \"FIG. 02\")  R.note(L, x, y, \"the bug\", t)",
+   "explains": [
+    "definition"
+   ],
+   "looks": [
+    "redline"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.label\\s*\\(",
+   "needs": "HF\\.redline\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "redline.note": {
+   "file": "redline.js",
+   "call": "R.sub(L, \"Complete app · 6 hours\", t, { x, y })  R.label(L, x, y, \"FIG. 02\")  R.note(L, x, y, \"the bug\", t)",
+   "explains": [
+    "emphasis",
+    "definition"
+   ],
+   "looks": [
+    "redline"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.note\\s*\\(",
+   "needs": "HF\\.redline\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "redline.pen": {
+   "file": "redline.js",
+   "call": "const pen = R.pen(L); pen.underline(el | [x, y, w, h], t); pen.circle(...); pen.strike(...); pen.arrow(p0, p1, t)",
+   "explains": [
+    "emphasis",
+    "comparison"
+   ],
+   "looks": [
+    "redline"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.pen\\s*\\(",
+   "needs": "HF\\.redline\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "redline.pencil": {
+   "file": "redline.js",
+   "call": "const pc = R.pencil(L); pc.icon(\"mic\", x, y, 140, t); pc.arrow([x0, y0], [x1, y1], t, { dashed: true })",
+   "explains": [
+    "process",
+    "relationship"
+   ],
+   "looks": [
+    "redline"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.pencil\\s*\\(",
+   "needs": "HF\\.redline\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "redline.say": {
+   "file": "redline.js",
+   "call": "R.say(L, from, to, { x, y, size, mark: [ids] })               his words landing on their spoken time",
+   "explains": [
+    "emphasis",
+    "definition"
+   ],
+   "looks": [
+    "redline"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.say\\s*\\(",
+   "needs": "HF\\.redline\\s*\\(",
+   "words_only": true,
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "redline.sub": {
+   "file": "redline.js",
+   "call": "R.sub(L, \"Complete app · 6 hours\", t, { x, y })  R.label(L, x, y, \"FIG. 02\")  R.note(L, x, y, \"the bug\", t)",
+   "explains": [
+    "definition"
+   ],
+   "looks": [
+    "redline"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "\\b\\w+\\.sub\\s*\\(",
+   "needs": "HF\\.redline\\s*\\(",
+   "version": "1.0.0",
+   "timing": {
+    "min": 0.8,
+    "max": null
+   }
+  },
+  "catalog.agent-cursor": {
+   "file": "catalog/agent-cursor.html",
+   "call": "film.py MOUNTS: dict(name=\"agent-cursor\", at, box=(x, y, w, h), vars=dict(agent_name, steps, targets, accent))   an AI agent's cursor works through named steps, a status chip saying what it is doing",
+   "explains": [
+    "process",
+    "mechanism"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "data-mount=\"agent-cursor\"",
+   "scope": "html",
+   "version": "1.0.0",
+   "timing": {
+    "min": 1.5,
+    "max": 7.7
+   }
+  },
+  "catalog.chat-thread": {
+   "file": "catalog/chat-thread.html",
+   "call": "film.py MOUNTS: dict(name=\"chat-thread\", at, box=(x, y, w, h), vars=dict(contact, unread, messages, beat, dots, receipt))   a phone chat: messages arrive with typing dots and read receipts",
+   "explains": [
+    "conversation",
+    "story"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "data-mount=\"chat-thread\"",
+   "scope": "html",
+   "version": "1.0.0",
+   "timing": {
+    "min": 1.5,
+    "max": 19.2
+   }
+  },
+  "catalog.conic-progress-ring": {
+   "file": "catalog/conic-progress-ring.html",
+   "call": "film.py MOUNTS: dict(name=\"conic-progress-ring\", at, box=(x, y, w, h), vars=dict(progress, thickness, label))   a ring fills to a share, the figure in the middle (real numbers only)",
+   "explains": [
+    "quantity"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "data-mount=\"conic-progress-ring\"",
+   "scope": "html",
+   "version": "1.0.0",
+   "timing": {
+    "min": 1.5,
+    "max": 6.4
+   }
+  },
+  "catalog.cursor-text-select": {
+   "file": "catalog/cursor-text-select.html",
+   "call": "film.py MOUNTS: dict(name=\"cursor-text-select\", at, box=(x, y, w, h), vars=dict(title, text, phrase, accent))   a cursor drags across a passage and selects the phrase that matters",
+   "explains": [
+    "proof",
+    "emphasis"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "data-mount=\"cursor-text-select\"",
+   "scope": "html",
+   "version": "1.0.0",
+   "timing": {
+    "min": 1.5,
+    "max": 6.7
+   }
+  },
+  "catalog.cursor-zoom-follow": {
+   "file": "catalog/cursor-zoom-follow.html",
+   "call": "film.py MOUNTS: dict(name=\"cursor-zoom-follow\", at, box=(x, y, w, h), vars=dict(image, zoom, click1_x, click1_y, click2_x, click2_y, click3_x, click3_y, accent))   screen-recording auto-zoom: a cursor clicks through your screenshot while the camera follows it in",
+   "explains": [
+    "instruction",
+    "proof"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "data-mount=\"cursor-zoom-follow\"",
+   "scope": "html",
+   "version": "1.0.0",
+   "timing": {
+    "min": 1.5,
+    "max": 9.3
+   }
+  },
+  "catalog.decline-chart": {
+   "file": "catalog/decline-chart.html",
+   "call": "film.py MOUNTS: dict(name=\"decline-chart\", at, box=(x, y, w, h), vars=dict(label, start_value, end_value))   a value falls from start to end with its counter (real numbers only)",
+   "explains": [
+    "quantity",
+    "comparison"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "data-mount=\"decline-chart\"",
+   "scope": "html",
+   "version": "1.0.0",
+   "timing": {
+    "min": 1.5,
+    "max": 6.4
+   }
+  },
+  "catalog.headline-slam": {
+   "file": "catalog/headline-slam.html",
+   "call": "film.py MOUNTS: dict(name=\"headline-slam\", at, box=(x, y, w, h), vars=dict(text, accent_word_index, accent, shadow))   a headline slams in, one word in the accent",
+   "explains": [
+    "emphasis"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "data-mount=\"headline-slam\"",
+   "scope": "html",
+   "version": "1.0.0",
+   "timing": {
+    "min": 1.5,
+    "max": 5.6
+   }
+  },
+  "catalog.marker-highlight": {
+   "file": "catalog/marker-highlight.html",
+   "call": "film.py MOUNTS: dict(name=\"marker-highlight\", at, box=(x, y, w, h), vars=dict(text, emphasis_word, style, draw_at, accent, exit))   a line of type with one word swept by a marker",
+   "explains": [
+    "emphasis",
+    "definition"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "kit-v10-sample"
+   ],
+   "match": "data-mount=\"marker-highlight\"",
+   "scope": "html",
+   "version": "1.0.0",
+   "timing": {
+    "min": 1.5,
+    "max": 5.6
+   }
+  },
+  "catalog.notes-typing": {
+   "file": "catalog/notes-typing.html",
+   "call": "film.py MOUNTS: dict(name=\"notes-typing\", at, box=(x, y, w, h), vars=dict(title, lines, speed))   a notes app types a list line by line",
+   "explains": [
+    "instruction",
+    "process"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "data-mount=\"notes-typing\"",
+   "scope": "html",
+   "version": "1.0.0",
+   "timing": {
+    "min": 1.5,
+    "max": 16.0
+   }
+  },
+  "catalog.push-in": {
+   "file": "catalog/push-in.html",
+   "call": "film.py MOUNTS: dict(name=\"push-in\", at, box=(x, y, w, h), vars=dict(text, intensity))   a slow push in on one line: the camera leans in on a claim",
+   "explains": [
+    "emphasis"
+   ],
+   "looks": [
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_studio",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [],
+   "match": "data-mount=\"push-in\"",
+   "scope": "html",
+   "version": "1.0.0",
+   "timing": {
+    "min": 1.5,
+    "max": 6.4
+   }
+  },
+  "stickman": {
+   "file": "../stickman/stickman.js",
+   "call": "Stickman.create(svg, {...}) ... (K.finish drives it)",
+   "explains": [
+    "story",
+    "analogy",
+    "process"
+   ],
+   "looks": [
+    "paper_studio",
+    "pastel_box",
+    "canvas_studio",
+    "redline",
+    "night",
+    "paper_collage"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "ai-workflows",
+    "expensewaale"
+   ],
+   "match": "\\bStickman\\.\\w+\\s*\\(",
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "an action (pose keys) per beat"
+    ],
+    "optional": [
+     "props",
+     "emotes"
+    ]
+   },
+   "timing": {
+    "min": 2,
+    "ideal": 3.5,
+    "max": 5
+   },
+   "assets": [],
+   "fallback": "words",
+   "preview": "previews/stickman.jpg",
+   "rule": "2-4 moments per video, never back to back, never a whole video (kit/stickman/README.md)"
+  },
+  "words": {
+   "file": "core.js",
+   "call": "K.rise(K.words(layer, 'Big *idea', style).ws, [t])",
+   "explains": [
+    "definition",
+    "emphasis"
+   ],
+   "looks": [
+    "paper_studio"
+   ],
+   "ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "used_in": [
+    "expensewaale"
+   ],
+   "match": "\\bK\\.words\\s*\\(",
+   "words_only": true,
+   "version": "1.0.0",
+   "inputs": {
+    "required": [
+     "text (| = new line, * = accent italic word)"
+    ],
+    "optional": [
+     "style"
+    ]
+   },
+   "timing": {
+    "min": 1.5,
+    "ideal": 3,
+    "max": 6
+   },
+   "assets": [],
+   "fallback": "pill",
+   "preview": "previews/camera_side.jpg",
+   "rule": "restrained: a few words that name the idea, never the whole sentence"
   }
+ }
 }

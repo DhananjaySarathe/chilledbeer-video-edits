@@ -37,7 +37,6 @@
   // Other options: format "long" | "reel", rules (override HF.motion.RULES), scales, pip, pipRadius, pipScale,
   // mode "panel" + top + hook, auto (false: tagged moves only), active [a, b] (only drive the camera inside), blur
   // (false: ignore baked frames), sfx (false: no swish cues). Returns the plan (P.log lists every decision).
-  // HF.camera.v1 is the old camera (a new framing on every cut, 1.0/1.08 ...), kept for old templates and comparisons.
   HF.camera = function (K, st, o = {}) {
     if (!HF.motion) throw new Error("HF.camera needs kit/hf/motion.js (vendor.py MODULES)");
     const tl = K.tl, Q = K.Q, { wrap, cam, ring } = st, SMALL = HF.motion.SMALL;
@@ -89,67 +88,6 @@
     if (o.sfx !== false) P.cues.forEach((c) => K.sfx(c.name, c.t, c.db));
     return P;
   };
-  // ---------------------------------------------------------------- camera v1 (version 6): a new framing on every cut
-  // W wide, M medium, C close, SR speaker right (content left), SL speaker left (content right), PIP corner window,
-  // OFF hidden under a full-screen insert. Vertical films use mode "panel": the face fills a lower panel.
-  const cameraV1 = function (K, st, o) {
-    const tl = K.tl, Q = K.Q, P = o.pieces || K.pieces, framing = o.framing;
-    const SC = Object.assign({ W: [1.0, 1.08], M: [1.14, 1.22], C: [1.3, 1.22], SR: [1.2, 1.28], SL: [1.32, 1.38] }, o.scales || {});
-    const PIPBOX = Object.assign({ x: 1556, y: 716, s: 316 }, o.pip || {}), PIPS = o.pipScale || 0.5;
-    const PR = o.pipRadius != null ? o.pipRadius : 26;                     // corner radius of the corner face (PIPBOX.s / 2 = a circle)
-    const SW = 1920, SH = 1080, VW = K.width, VH = K.height;
-    const { wrap, cam, ring } = st;
-    if (o.mode === "panel") {                                              // 9:16: face panel from y = top to the bottom
-      const top = o.top != null ? o.top : 880, ph = VH - top;
-      cam.style.top = top + "px"; cam.style.height = ph + "px"; cam.style.overflow = "hidden"; cam.style.filter = "none";
-      P.forEach((p, i) => {
-        const [cx, cy] = p.face, s = i % 2 ? 1.12 : 1.0;
-        const x = Math.min(0, Math.max(VW - SW * s, VW / 2 - cx * s)), y = Math.min(0, Math.max(ph - SH * s, ph * 0.45 - cy * s));
-        const end = i + 1 < P.length ? P[i + 1].out_a : (o.until || p.out_b);
-        tl.fromTo(wrap, { x, y, scale: s }, { x: x - (VW / 2) * s * 0.03, y: y - ph * 0.43 * s * 0.03, scale: s * 1.03, duration: Math.max(0.3, end - p.out_a), ease: "none", immediateRender: i === 0 }, Q(p.out_a));
-      });
-      return;
-    }
-    function place(lay, f, v) {
-      const [cx, cy] = f;
-      if (lay === "PIP" || lay === "OFF") {
-        const s = PIPS, half = PIPBOX.s / 2 / s, fy = cy + 70;
-        const clip = `inset(${(fy - half).toFixed(1)}px ${(SW - cx - half).toFixed(1)}px ${(SH - fy - half).toFixed(1)}px ${(cx - half).toFixed(1)}px round ${(PR / s).toFixed(1)}px)`;
-        return { x: PIPBOX.x + PIPBOX.s / 2 - cx * s, y: PIPBOX.y + PIPBOX.s / 2 - fy * s, scale: s, clipPath: clip };
-      }
-      const s = SC[lay][v];
-      const tx = lay === "SR" ? 1250 : lay === "SL" ? 640 : 960, ty = lay === "W" ? cy : 470;
-      return { x: Math.min(0, Math.max(SW * (1 - s), tx - cx * s)), y: Math.min(0, Math.max(SH * (1 - s), ty - cy * s)), scale: s, clipPath: "inset(0px 0px 0px 0px round 0px)" };
-    }
-    Object.assign(ring.style, { left: PIPBOX.x - 5 + "px", top: PIPBOX.y - 5 + "px", width: PIPBOX.s + 10 + "px", height: PIPBOX.s + 10 + "px", borderRadius: PR + 5 + "px" });
-    let prev = null, v = 0;
-    const small = (l) => l === "PIP" || l === "OFF";
-    P.forEach((p) => {
-      const lay = framing[p.tag];
-      if (!lay) throw new Error("HF.camera: no framing for tag " + p.tag);
-      // same framing again: alternate the punch-in, except on very short pieces (an in-out flick reads worse than a jump)
-      v = prev === lay ? (o.minToggle && p.out_b - p.out_a < o.minToggle ? v : 1 - v) : 0;
-      const stt = place(lay, p.face, v), T = Q(p.out_a);
-      const moved = !(prev === null || small(prev) === small(lay));
-      if (!moved) tl.set(wrap, stt, T);
-      else {
-        const T0 = Q(p.out_a - 0.22);
-        tl.to(wrap, { ...stt, duration: 0.6, ease: "power3.inOut" }, T0);
-        if (small(lay)) { tl.set(cam, { zIndex: 4 }, T0); if (lay === "PIP") tl.to(ring, { opacity: 1, duration: 0.2 }, Q(T0 + 0.62)); }      // the ring after the face has landed
-        else { tl.set(ring, { opacity: 0 }, T0); tl.set(cam, { zIndex: 2 }, Q(T0 + 0.6)); }
-      }
-      if (lay === "OFF" && prev !== "OFF") tl.to([cam, ring], { opacity: 0, duration: 0.25 }, Q(p.out_a - 0.2));
-      if (prev === "OFF" && lay !== "OFF") { tl.to(cam, { opacity: 1, duration: 0.25 }, Q(p.out_a - 0.2)); if (lay === "PIP") tl.to(ring, { opacity: 1, duration: 0.25 }, Q(p.out_a - 0.2)); }
-      if (!small(lay) && !moved && p.out_b - p.out_a > 2.2)                 // slow push-in: a held shot is never a still
-        tl.fromTo(wrap, { scale: stt.scale, x: stt.x, y: stt.y }, { scale: stt.scale * 1.025, x: stt.x - 960 * stt.scale * 0.025, y: stt.y - 500 * stt.scale * 0.025,
-          duration: p.out_b - p.out_a - 0.25, ease: "none", immediateRender: false }, T);
-      prev = lay;
-    });
-    if (o.hideAt != null) tl.to([cam, ring], { opacity: 0, duration: 0.2 }, Q(o.hideAt));
-  };
-
-  HF.camera.v1 = cameraV1;
-
   // ---------------------------------------------------------------- layers
   HF.side = (K, st, a, b) => { const L = K.el(st.cards, `left:0;top:0;width:${K.width}px;height:${K.height}px`); K.show(L, a - 0.05, b + 0.45); return L; };
   HF.insert = (K, st, a, b, o = {}) => {
@@ -165,7 +103,7 @@
   HF.pill = (K, parent, x, y, html, extra = "") => K.el(parent, `left:${x}px;top:${y}px;opacity:0;${extra}`, html, "hf-pill");
   HF.win = (K, parent, x, y, w, h, url, img, o = {}) => {
     const d = K.el(parent, `left:${x}px;top:${y}px;width:${w}px;height:${h}px;opacity:0`, "", "hf-win" + (o.dark ? " dark" : ""));
-    d.innerHTML = `<div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><div class="url">${HF.esc(url || "")}</div></div>` +
+    d.innerHTML = `<div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><div class="url" data-decor="1">${HF.esc(url || "")}</div></div>` +
       `<div class="view">${img ? `<img src="${img}" style="position:absolute;left:0;top:0;width:100%;display:block" alt="">` : ""}</div>`;
     d.view = d.querySelector(".view");
     return d;
@@ -183,7 +121,7 @@
     const lt = K.el(parent, `left:${x}px;top:${y}px;padding:26px 34px 24px 30px;border-radius:22px;background:rgba(255,255,255,.94);box-shadow:0 20px 50px rgba(60,40,20,.16);opacity:0`);
     lt.innerHTML = `<div style="display:flex;align-items:center;gap:22px"><div class="bar0" style="width:6px;height:96px;border-radius:3px;background:${C.acc};transform-origin:50% 100%"></div>` +
       `<div><div class="hf-serif" style="font-size:66px;line-height:1">${o.name.split(" ").map((n) => `<span class="hf-m"><span class="hf-wi">${HF.esc(n)}</span></span>`).join(" ")}</div>` +
-      `<div class="sb" style="margin-top:10px;font:600 25px Inter,sans-serif;color:${C.ink2}">${HF.esc(o.line || "")}</div></div></div>`;
+      `<div class="sb" style="margin-top:10px;font:600 25px ${HF.F.body};color:${C.ink2}">${HF.esc(o.line || "")}</div></div></div>`;
     K.tl.fromTo(lt, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.6, ease: "power3.out" }, K.Q(t0));
     K.tl.fromTo(lt.querySelector(".bar0"), { scaleY: 0 }, { scaleY: 1, duration: 0.5, ease: "power3.out" }, K.Q(t0 + 0.1));
     K.rise([...lt.querySelectorAll(".hf-wi")], [t0 + 0.15, t0 + 0.25]);
@@ -193,8 +131,8 @@
     return lt;
   };
   HF.chapter = (K, parent, a, b, num, name) => {
-    const c = K.el(parent, `left:64px;top:56px;opacity:0;display:flex;align-items:center;gap:14px;padding:10px 22px 10px 10px;border-radius:999px;background:rgba(255,255,255,.95);box-shadow:0 10px 30px rgba(60,40,20,.12);font:700 24px Inter,sans-serif;white-space:nowrap`,
-      `${num ? `<span style="width:40px;height:40px;border-radius:50%;background:${C.acc};color:#fff;display:inline-flex;align-items:center;justify-content:center;font:800 19px Inter,sans-serif">${num}</span>` : `<span style="width:12px;height:12px;margin-left:12px;border-radius:50%;background:${C.acc};display:inline-block"></span>`}${HF.esc(name)}`);
+    const c = K.el(parent, `left:64px;top:56px;opacity:0;display:flex;align-items:center;gap:14px;padding:10px 22px 10px 10px;border-radius:999px;background:${C.plate};box-shadow:${C.shadowSoft};font:700 24px ${HF.F.body};white-space:nowrap`,
+      `${num ? `<span style="width:40px;height:40px;border-radius:50%;background:${C.acc};color:${C.onFill};display:inline-flex;align-items:center;justify-content:center;font:800 19px ${HF.F.body}">${num}</span>` : `<span style="width:12px;height:12px;margin-left:12px;border-radius:50%;background:${C.acc};display:inline-block"></span>`}${HF.esc(name)}`);
     K.tl.fromTo(c, { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.5, ease: "power3.out" }, K.Q(a));
     K.tl.to(c, { opacity: 0, duration: 0.3 }, K.Q(b - 0.3));
     return c;
@@ -206,7 +144,7 @@
   HF.compare = (K, parent, o) => {
     const x = o.x || 160, y = o.y || 220, w = o.w || 1600, gap = 40, cw = (w - gap) / 2, rowH = o.rowH || 92;
     const n = Math.max(o.left.rows.length, o.right.rows.length), head = 110, h = head + n * rowH + 30;
-    const tone = { bad: [C.bad, C.badTint, "x"], ok: [C.ok, C.okTint, "check"], mute: [C.mute, "#efe8df", null] };
+    const tone = { bad: [C.bad, C.badTint, "x"], ok: [C.ok, C.okTint, "check"], mute: [C.mute, C.sunk, null] };
     const sides = [["left", o.left, x], ["right", o.right, x + cw + gap]].map(([key, s, sx]) => {
       const [col, tint, ic] = tone[s.tone || (key === "left" ? "bad" : "ok")];
       const cd = HF.card(K, parent, sx, y, cw, h, "", "padding:0;overflow:hidden");
@@ -214,7 +152,7 @@
         `<span class="hf-serif" style="font-size:56px;color:${key === "left" ? C.ink2 : C.ink}">${HF.esc(s.title)}</span>` +
         (ic ? `<span class="mk" style="width:58px;height:58px;border-radius:50%;background:${tint};display:inline-flex;align-items:center;justify-content:center;opacity:0">${HF.icon(ic, 30, col, 2.8)}</span>` : "") + `</div>`;
       const rows = s.rows.map((r, k) => K.el(cd, `left:0;top:${head + 16 + k * rowH}px;width:${cw}px;height:${rowH - 12}px;display:flex;align-items:center;gap:18px;padding:0 36px;opacity:0`,
-        `<span style="width:10px;height:10px;border-radius:50%;background:${col};flex:none"></span><span style="font:600 30px/1.25 Inter,sans-serif;color:${C.ink}">${HF.esc(r)}</span>`));
+        `<span style="width:10px;height:10px;border-radius:50%;background:${col};flex:none"></span><span style="font:600 30px/1.25 ${HF.F.body};color:${C.ink}">${HF.esc(r)}</span>`));
       return { cd, rows, key };
     });
     const t = o.t;
@@ -243,7 +181,7 @@
     o.msgs.forEach((m) => {
       const you = m.from === "you", bw = Math.min(w - 120, 30 + m.text.length * 15);
       const lines = Math.ceil((m.text.length * 15) / (w - 160)), bh = 34 + lines * 40;
-      const b = K.el(area, `left:${you ? w - 26 - bw : 26}px;top:${yy}px;width:${bw}px;padding:16px 22px;border-radius:22px;${you ? `background:${C.ink};color:#fff;border-bottom-right-radius:8px` : `background:#f6f2ec;color:${C.ink};border-bottom-left-radius:8px`};font:600 28px/1.35 Inter,sans-serif;white-space:normal;opacity:0`);
+      const b = K.el(area, `left:${you ? w - 26 - bw : 26}px;top:${yy}px;width:${bw}px;padding:16px 22px;border-radius:22px;${you ? `background:${C.ink};color:${C.paper};border-bottom-right-radius:8px` : `background:${C.sunk};color:${C.ink};border-bottom-left-radius:8px`};font:600 28px/1.35 ${HF.F.body};white-space:normal;opacity:0`);
       const tx = document.createElement("span"); b.append(tx);
       K.tl.fromTo(b, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, K.Q(m.t));
       if (m.cps) K.typeText(tx, m.text, m.t + 0.1, m.cps, false); else tx.textContent = m.text;
@@ -251,7 +189,7 @@
       yy += bh + 18;
     });
     if (o.thinking) {
-      const th = K.el(area, `left:26px;top:${yy}px;padding:14px 22px;border-radius:22px;background:#f6f2ec;font:600 26px Inter,sans-serif;color:${C.mute};opacity:0`, "Thinking…");
+      const th = K.el(area, `left:26px;top:${yy}px;padding:14px 22px;border-radius:22px;background:${C.sunk};font:600 26px ${HF.F.body};color:${C.mute};opacity:0`, "Thinking…");
       K.show(th, o.thinking[0], o.thinking[1]);
       K.tl.fromTo(th, { opacity: 0.4 }, { opacity: 1, duration: 0.5, repeat: Math.max(1, Math.floor((o.thinking[1] - o.thinking[0]) / 0.5)), yoyo: true, ease: "sine.inOut", immediateRender: false }, K.Q(o.thinking[0]));
     }
@@ -266,10 +204,10 @@
     const hy = K.height / 2 - 240;
     const h = K.words(S, o.title || "Edited with *Claude.", `left:0;width:${K.width}px;top:${hy}px;font-size:${K.width < 1200 ? 140 : 190}px;text-align:center`);
     K.rise(h.ws, h.ws.map((_, i) => t0 + 0.1 + i * 0.08));
-    if (o.sub) { const s1 = K.el(S, `left:0;width:${K.width}px;top:${hy + 260}px;text-align:center;font:500 34px Inter,sans-serif;color:${C.ink2};opacity:0`, HF.esc(o.sub)); K.fade(s1, t0 + 0.6); }
-    const cta = K.el(S, `left:${K.width / 2 - 225}px;top:${hy + 380}px;width:450px;padding:24px 0;border-radius:999px;background:${C.acc};color:#fff;text-align:center;font:700 40px Inter,sans-serif;box-shadow:0 18px 44px rgba(226,86,43,.35);opacity:0`, HF.esc(o.cta || "Subscribe"));
+    if (o.sub) { const s1 = K.el(S, `left:0;width:${K.width}px;top:${hy + 260}px;text-align:center;${o.subStyle || `font:500 34px ${HF.F.body};color:${C.ink2}`};opacity:0`, HF.esc(o.sub)); K.fade(s1, t0 + 0.6); }
+    const cta = K.el(S, `left:${K.width / 2 - 225}px;top:${hy + 380}px;width:450px;padding:24px 0;border-radius:999px;background:${C.acc};color:${C.onFill};text-align:center;font:700 40px ${HF.F.body};box-shadow:0 18px 44px rgba(226,86,43,.35);opacity:0`, HF.esc(o.cta || "Subscribe"));
     K.enter(cta, t0 + 0.9, { y: 20 });
-    if (o.handle) { const hd = K.el(S, `left:0;width:${K.width}px;top:${hy + 520}px;text-align:center;font:600 32px Inter,sans-serif;color:${C.mute};opacity:0`, HF.esc(o.handle)); K.fade(hd, t0 + 1.2); }
+    if (o.handle) { const hd = K.el(S, `left:0;width:${K.width}px;top:${hy + 520}px;text-align:center;${o.handleStyle || `font:600 32px ${HF.F.body};color:${C.mute}`};opacity:0`, HF.esc(o.handle)); K.fade(hd, t0 + 1.2); }
     K.sfx("tone", t0 + 0.9);
     return S;
   };

@@ -9,7 +9,7 @@ from pathlib import Path
 from shorts import config
 from shorts import fonts as fontmod
 
-FILTERS = ("subtitles", "loudnorm", "zscale", "ebur128", "blackdetect", "freezedetect")
+FILTERS = ("loudnorm", "zscale", "ebur128", "blackdetect", "freezedetect")
 
 
 def doctor() -> dict:
@@ -42,8 +42,6 @@ def doctor() -> dict:
         f"{len(audio)} files: run python3 kit/assets_src/fetch.py")
     found = fontmod.available()
     add("fonts", len(found) >= 4, ", ".join(found) or "run: shorts setup")
-    add("TYPESAFE_API_KEY (optional)", True, "present: Jev picks zoom-ins and drafts graphics" if config.jev_enabled()
-        else "not set: fine, Claude picks zoom-ins and graphics (README: Jev is optional)")
     versions = {}                                   # compare two machines: same versions -> same output
     if shutil.which("ffmpeg"):
         versions["ffmpeg"] = subprocess.run(["ffmpeg", "-version"], capture_output=True, text=True).stdout.split()[2]
@@ -56,5 +54,5 @@ def doctor() -> dict:
 
 
 def add_command(sub) -> None:
-    p = sub.add_parser("doctor", help="Check tools, models, fonts and the optional Jev key.")
+    p = sub.add_parser("doctor", help="Check tools, models and fonts.")
     p.set_defaults(func=lambda a: doctor())

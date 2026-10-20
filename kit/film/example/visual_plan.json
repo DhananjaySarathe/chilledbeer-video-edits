@@ -1,0 +1,22 @@
+{
+  "film": "kit-film-example", "ratio": "16:9", "preset": "preset_pastel_box", "total": 36,
+  "note": "a check film for kit/film (ffmpeg test pattern + a synthetic voice), not an edit; times are on the cut (work/edl.json)",
+  "passages": [
+    { "id": "p1", "t": [0, 2.2], "goal": "The stakes on frame 1: a film is three files", "type": "emphasis", "technique": "say",
+      "why": "the cold open's own words rise under the hero card", "beats": [{ "at": 0, "show": "the line rises" }], "box": { "show": "hero" } },
+    { "id": "p2", "t": [2.2, 10.3], "goal": "Every film copied its own scripts", "type": "relationship", "technique": "sketch",
+      "why": "three films, each drawing an arrow to its own copy", "beats": [{ "at": 2.3, "show": "film 1" }, { "at": 6.5, "show": "2,000 lines" }], "box": { "show": "beside", "side": "right" } },
+    { "id": "p3", "t": [10.4, 12.7], "goal": "The same bugs came back", "type": "story", "technique": "stickman", "fallback": "say",
+      "why": "the frustration, acted out", "beats": [{ "at": 11.0, "show": "hands on head, then a facepalm" }], "box": { "show": "aside", "side": "left" } },
+    { "id": "p4", "t": [13.0, 17.4], "goal": "A film is now three files", "type": "process", "technique": "ui.checklist",
+      "why": "each file ticks on its word", "beats": [{ "at": 15.0, "show": "the cut list ticks" }], "box": { "show": "beside", "side": "left" } },
+    { "id": "p5", "t": [17.6, 23.1], "goal": "What the kit does with the cut", "type": "process", "technique": "flow",
+      "why": "one container through its states: cut list, frame grid, re-listened", "beats": [{ "at": 18.9, "show": "on the grid" }, { "at": 21.3, "show": "re-listened" }], "box": { "show": "graphic" } },
+    { "id": "p6", "t": [23.1, 28.0], "goal": "Build, mix, render: one command each", "type": "instruction", "technique": "code", "fallback": "ui.note",
+      "why": "the real commands, lit on their words", "beats": [{ "at": 23.3, "show": "build" }, { "at": 24.6, "show": "mix" }, { "at": 26.6, "show": "render" }], "box": { "show": "beside", "side": "left" } },
+    { "id": "p7", "t": [28.1, 32.3], "goal": "Reels from the finished film by whole sentences", "type": "structure", "technique": "ui.numbered",
+      "why": "the three sentences Reel a takes, as numbered cards", "beats": [{ "at": 30.5, "show": "the cards land" }], "box": { "show": "aside", "side": "right" } },
+    { "id": "p8", "t": [32.4, 35.9], "goal": "The verdict: nothing is copied", "type": "emphasis", "technique": "ui.stamp",
+      "why": "the verdict stamps over the face", "beats": [{ "at": 34.5, "show": "NOTHING COPIED" }], "box": { "show": "punch" } }
+  ]
+}

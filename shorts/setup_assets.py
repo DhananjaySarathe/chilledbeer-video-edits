@@ -21,11 +21,12 @@ MODEL_URLS = {
     config.VAD_MODEL: "https://github.com/snakers4/silero-vad/raw/master/src/silero_vad/data/silero_vad.onnx",
 }
 # Apple Vision command-line tools (macOS, need the Xcode command line tools): name -> Swift source
-TOOLS = {"personseg": config.ROOT / "shorts/gfx/personseg.swift", "ocrboxes": config.KIT / "hf/tools/ocrboxes.swift"}
+TOOLS = {"personseg": config.KIT / "hf/tools/personseg.swift", "ocrboxes": config.KIT / "hf/tools/ocrboxes.swift"}
 # Google Fonts families and weights (static TTFs, SIL Open Font License).
 FONT_FAMILIES = {"Montserrat": [800, 900], "Poppins": [600, 700, 800], "Anton": [400], "Inter": [400, 500, 600, 700, 800],
                  "Bebas Neue": [400], "DM Sans": [700], "Oswald": [500, 600, 700], "JetBrains Mono": [500, 700],
-                 "Caveat": [700]}
+                 "Caveat": [700], "Schibsted Grotesk": [800, 900], "Atkinson Hyperlegible Next": [500, 700], "Martian Mono": [500],
+                 "Nanum Pen Script": [400]}
 UA = {"User-Agent": "video-shorts-setup"}
 
 

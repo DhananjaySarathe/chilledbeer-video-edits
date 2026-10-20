@@ -34,7 +34,7 @@ What it says:
   first 30 s. Text is selective: 1–3 bold words for a key idea (Ishan: yellow all-caps "PREMIERE PRO"; Fireship:
   "RAILS DEVELOPERS"), name labels, numbers. Full captions go up as an SRT (closed captions), which also helps search.
   Word-by-word karaoke captions are a Shorts/Reels convention. [rev.com, kapwing.com]
-- **Subject integrated, never boxed.** Dhruv stands off-centre on a themed backdrop, with the cut-out photo, document
+- **Subject integrated, never boxed** (a *static* box; a box that moves and morphs is a designed object, see MOTION.md). Dhruv stands off-centre on a themed backdrop, with the cut-out photo, document
   or headline on the other side. A rectangular "webcam window" on a slide reads as amateur.
 - **A visual change every few seconds** in talking stretches: B-roll, a pop-in (logo/icon next to the speaker), a
   document with the key line highlighted (Matt Wolfe: soft highlight box + face bubble), a punch-in.

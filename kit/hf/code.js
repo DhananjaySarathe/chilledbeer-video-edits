@@ -45,13 +45,13 @@
   };
 
   HF.code = function (K, parent, o) {
-    const tl = K.tl, Q = K.Q, LH = o.lineH || Math.round((o.size || 26) * 1.62), dark = o.theme === "dark";
+    const tl = K.tl, Q = K.Q, LH = o.lineH || Math.round((o.size || 26) * 1.62), dark = (o.theme || (HF.LOOK && HF.LOOK.code)) === "dark";   // the look's theme by default
     const win = HF.win(K, parent, o.x, o.y, o.w, o.h, o.title || "", null, { dark });
     const view = win.view, vh = o.h - 46, top = o.padTop || 22;
     const body = K.el(view, `left:0;top:0;width:100%;height:100%`);
     body.className = "hf-abs hf-code" + (dark ? " dark" : "");
     body.style.fontSize = (o.size || 26) + "px";                          // 26 px minimum: phones
-    const band = K.el(body, `left:0;top:0;width:100%;height:${LH}px;background:${dark ? "rgba(226,86,43,.22)" : "rgba(226,86,43,.12)"};border-left:5px solid ${C.acc};opacity:0`);
+    const band = K.el(body, `left:0;top:0;width:100%;height:${LH}px;background:color-mix(in srgb, ${C.acc} ${dark ? 22 : 12}%, transparent);border-left:5px solid ${C.acc};opacity:0`);
     const rows = [];                                                         // current order of line elements
     const mk = (text, n) => {
       const r = K.el(body, `left:0;top:0;height:${LH}px;opacity:0`, `<span class="no">${n != null ? n : ""}</span><span class="gut"></span><span class="tx">${HF.highlight(text, o.lang)}</span>`, "ln");
@@ -85,7 +85,7 @@
         // wide windows: beside the line; narrow ones (9:16): a footer in the window, linked by colour, never over the code
         const foot = opt.notePos ? opt.notePos === "footer" : o.w < 1200;
         const pos = foot ? `left:24px;bottom:22px` : `left:${o.w - (opt.noteW || 380)}px;top:${yOf(i0) - scrollY}px`;
-        const nt = K.el(view, `${pos};opacity:0;z-index:3`, `<span class="hf-pill" style="position:relative;font-size:${foot ? 28 : 22}px;padding:10px 18px;background:${C.acc};color:#fff">${HF.esc(opt.note)}</span>`);
+        const nt = K.el(view, `${pos};opacity:0;z-index:3`, `<span class="hf-pill" style="position:relative;font-size:${foot ? 28 : 22}px;padding:10px 18px;background:${C.acc};color:${C.onFill}">${HF.esc(opt.note)}</span>`);
         K.enter(nt, t + 0.15, { x: 20, y: 0 }); if (opt.until != null) K.exit(nt, opt.until);
       }
       K.sfx("click", t);

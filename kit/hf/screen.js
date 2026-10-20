@@ -7,6 +7,7 @@
  *   sd.highlight(t, [x, y, w, h], { until, label: "Render", dim: true })
  *   sd.arrow(t, [x1, y1], [x2, y2], { until, label })
  *   sd.cursor([{ t, x, y }, ...], { clicks: [t, ...] })
+ *   sd.walk([{ t, at: [x, y], click, zoom: [x, y, w, h] | null }], { lag, camDur, until })   the cursor leads, the camera follows
  *   sd.callout(t, [x, y], "Click Render", { until, side: "right" })
  *   sd.blur([[x, y, w, h], ...], { from, until })                         // privacy
  *
@@ -40,7 +41,7 @@
     const cams = [];
     let camAt = null;
     const camera = (t) => {
-      if (!camAt) camAt = HF.keyed(cams, cam0);
+      if (!camAt) camAt = HF.keyed(cams, cam0, { log: ["z", "scale", "s"] });
       const c = camAt(t), s = base * c.z;
       const hw = vw / s / 2, hh = vh / s / 2;                                 // keep the view inside the source
       c.cx = SW <= 2 * hw ? SW / 2 : Math.max(hw, Math.min(SW - hw, c.cx));
@@ -57,8 +58,13 @@
     });
     over.append(svg);
 
-    const sd = { box, view, world };
+    const sd = { box, view, world, over, svg };
+    sd.cam = camera;                                                         // camera(t) -> { cx, cy, z, s, tx, ty }
+    sd.map = (t, x, y) => map(camera(t), x, y);                              // a source point -> view px at time t
+    sd.onCam = (fn) => { ann.push(fn); return sd; };                         // fn(t, cam) every frame, after the camera
+    sd.vw = vw; sd.vh = vh; sd.base = base;
     sd.show = (a, b) => { K.enter(box, a, { y: 40 }, 0.6); if (b != null) K.exit(box, b); return sd; };
+    sd.tilt = (a, b, opt) => { if (!HF.tiltIn) throw new Error("sd.tilt needs kit/hf/polish.js"); HF.tiltIn(K, box, a, opt); if (b != null) K.exit(box, b); return sd; };   // swings flat toward the camera
     sd.zoom = (t, r, opt = {}) => {
       const pad = opt.pad != null ? opt.pad : 0.1, [x, y, w, h] = r;
       const z = Math.min(opt.max || 4, (vw * (1 - pad)) / (w * base), (vh * (1 - pad)) / (h * base));
@@ -122,6 +128,31 @@
         else rip.setAttribute("opacity", "0");
       });
       clicks.forEach((ct) => K.sfx("click", ct, -20));
+      return sd;
+    };
+    // the cursor leads, the camera follows (2026-10-11, kit/refs/RESEARCH.md "Opus 5.5 collection": jake11moran-414633's
+    // one continuous desktop camera). steps: [{ t, at: [x, y] (source px), click, zoom: [x, y, w, h] | null (back to
+    // fit) }]. The pointer travels to each point and clicks at t - 0.1; the camera starts `lag` s after the click and
+    // moves gently (camDur, sine in-out: about half the speed of a UI snap), so attention goes where the pointer went.
+    // Each settled framing is a reading hold until the next step. Coordinates are source pixels, like sd.cursor.
+    sd.walk = (steps, opt = {}) => {
+      const lag = opt.lag != null ? opt.lag : 0.15, camDur = opt.camDur || 1.4, travel = opt.travel || 0.6;
+      const ss = steps.slice().sort((a, b) => a.t - b.t);
+      const first = ss[0], from = opt.from || [first.at[0] + 260, first.at[1] + 200];
+      const keys = [{ t: first.t - travel - 0.15, x: from[0], y: from[1] }], clicks = [];
+      let px = from[0], py = from[1];
+      ss.forEach((s, i) => {
+        const arrive = s.t - (s.click === false ? 0 : 0.1), leave = Math.max(arrive - travel, i ? keys[keys.length - 1].t + 0.05 : keys[0].t);
+        keys.push({ t: leave, x: px, y: py }, { t: arrive, x: s.at[0], y: s.at[1] });
+        if (s.click !== false) clicks.push(arrive);
+        px = s.at[0]; py = s.at[1];
+        const camT = arrive + lag;
+        if (s.zoom === null) sd.reset(camT, { dur: camDur, ease: "sine.inOut" });
+        else if (s.zoom) sd.zoom(camT, s.zoom, { dur: camDur, ease: "sine.inOut", pad: opt.pad, max: opt.max });
+        const end = i + 1 < ss.length ? ss[i + 1].t - travel : opt.until;
+        if (s.zoom && end != null && HF.hold) HF.hold(camT + camDur, end, "screen: " + (s.why || "zoomed on the click"));
+      });
+      sd.cursor(keys, { clicks, until: opt.until });
       return sd;
     };
     // a callout pill with a leader line to a source point

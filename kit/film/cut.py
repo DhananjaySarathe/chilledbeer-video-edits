@@ -257,7 +257,11 @@ def room_tone(Fm, edl, vo, n):
         if not cand:
             print(f"room tone {c}: no 0.8 s without words or digital silence: skipped")
             continue
-        j0 = min(cand)[1]
+        def clean(j):                                                # no click in it: a one-sample step in the loop is a
+            s_ = x[j * fr:(j + k) * fr].astype(np.float64)           # tick in every pause it fills (critic, 2026-10-21)
+            return np.max(np.abs(np.diff(s_))) < 8 * (np.sqrt(np.mean(s_ ** 2)) + 1e-9)
+        cand.sort()
+        j0 = next((j for _, j in cand[:400] if clean(j)), cand[0][1])
         seg = x[j0 * fr:(j0 + k) * fr].astype(np.float32)
         ramp = np.linspace(0, 1, fr, dtype=np.float32)
         loop = np.zeros(n + len(seg), np.float32)

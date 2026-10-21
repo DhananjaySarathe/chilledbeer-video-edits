@@ -52,10 +52,20 @@ his feedback in memory. If one of these changes, change it here first.
 
 ## 4. Sound
 
-- **Music about 12 dB under his voice** while he talks. It is lifted in gaps and ducked 18-20 dB under clips with their
-  own audio. Master to −14 LUFS, true peak −1.5 dBTP (EDITING.md §7).
-- **Music changes with the story:** a drop on the reveal, a stop on the punchline, a riser before the payoff. A sound
-  goes on landings that mean something, not on every card. The music map does the measuring (kit/music/beats.json):
+- **Long-form (16:9 films): a calm bed about 18 dB under his voice** while he talks (2026-10-21, the owner on the
+  oss-editor film, where NCS EDM/rock beds sat ~12-15 dB under: "too loud, too much, distracting... too rocky...
+  extremely vibrating"). Pick a bed that sets the video's mood and stays out of the way: lo-fi, chill, soft piano or
+  ambient (kit/music chill/, the soft emotional/ and cinematic/ tracks), a steady energy (library.json dynamic_db
+  under ~12), no vocals, no EDM, rock or heavy synth beds, no drops or risers. One or two beds for a whole film, not one
+  per chapter. Story turns are gentle: the bed steps back or stops for a line, it never hits a drop. The beds that
+  pass this test carry `"longform": true` in kit/music/library.json (kit/music/calm/ plus the steadiest lo-fi and
+  soft tracks): Piano Reflections, Relaxation 04, Dreamy Jazz, Tides Turning, Lo-Fi 01, Dim The Lights, LAKEY
+  INSPIRED Chill, Dreaming Big. The test (2026-10-21): dynamic_db 12 or less, no build-up intro, not beat- or
+  bass-driven (pulse clarity 0.65 or less and under 60 % of the energy below 150 Hz, where Unbreakable was 0.82 / 74 %).
+- **Reels: music about 12 dB under his voice** (unchanged; a drop on the reveal is fine there). Music is lifted in gaps
+  and ducked 18-20 dB under clips with their own audio. Master to −14 LUFS, true peak −1.5 dBTP (EDITING.md §7).
+- **Music changes with the story:** on Reels a drop on the reveal, a stop on the punchline, a riser before the payoff;
+  on long-form only the gentle turns above. A sound goes on landings that mean something, not on every card. The music map does the measuring (kit/music/beats.json):
   plan the moments in visual_plan.json (`"music"`), land drops with `drop="auto", at="w<id>"`, and every bed starts on
   a downbeat (kit/film/README "mix").
 

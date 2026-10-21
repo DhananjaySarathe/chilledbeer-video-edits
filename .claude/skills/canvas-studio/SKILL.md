@@ -32,8 +32,10 @@ The engine is `kit/hf/canvas.js` (kit/hf/README "Canvas"). The worked example is
    - his shape for each shot;
    - the transition into it.
 
-   - where the music turns (`"music"` in visual_plan.json): the hero lands on the track's drop with film.py MUSIC
-     `drop="auto", at="w<id>"` (kit/music/beats.json), and chapter whips land on the beat by themselves.
+   - where the music turns (`"music"` in visual_plan.json). On long-form the bed is calm (lo-fi, chill, soft piano;
+     no EDM or rock) and sits ~18 dB under him, and it only steps back or stops, never drops (OWNER_DEFAULTS §4,
+     2026-10-21). On a Reel the hero may land on the track's drop with film.py MUSIC `drop="auto", at="w<id>"`
+     (kit/music/beats.json). Chapter whips land on the beat by themselves.
 
    Research the facts and capture the real pages and logos. Show him the plan when it is a full video. For a sample, go.
    Version 10 parts that fit this style (kit/hf/README): `catalog.cursor-zoom-follow` on his real screenshot for a screen

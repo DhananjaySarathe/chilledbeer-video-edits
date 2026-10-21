@@ -3,7 +3,7 @@
 Rules distilled on 2026-10-01 from about 30 repos in the awesome-claude-video-skills list (editing, Shorts, motion,
 QA), on top of the 11-channel study in `REFERENCE.md`. Everything is rewritten in our own words; no code or text was
 copied. OpenMontage is AGPL and video-editor-agent has no licence, so take ideas only. Where a source's numbers
-clash with a measured preference of the owner, the owner wins (music ~12 dB under the voice, not 19–20 dB).
+clash with a measured preference of the owner, the owner wins (music ~12 dB under the voice on Reels; on long-form a calm bed ~18 dB under, OWNER_DEFAULTS §4).
 
 ## 1. Workflow and gates (⏸ = show the user before going on)
 
@@ -214,7 +214,7 @@ The owner's rule (2026-10-05): every Reel needs an awesome hook, designed for th
 ## 7. Sound
 
 - **Voice:** cleaned, then the whole mix is mastered to −14 LUFS with true peak −1.5 dBTP.
-- **Music:** about 12 dB under the voice while speaking (the owner's rule), lifted in gaps, ducked 18–20 dB under clips that carry their own audio (the blind test).
+- **Music:** on Reels about 12 dB under the voice while speaking; on long-form a calm, steady bed about 18 dB under (the owner's rules, OWNER_DEFAULTS §4), lifted in gaps, ducked 18–20 dB under clips that carry their own audio (the blind test).
 - **Effect levels:** SFX are peak-normalised, then set against the voice's 95th-percentile peak:
   - UI / pop: −14 dB;
   - whoosh: −12 dB;

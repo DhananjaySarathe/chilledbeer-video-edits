@@ -219,7 +219,7 @@ def credits(Fm, html):
             lines.append(t["credit"])
     if vendor.emoji_used(html):
         lines.append("Animated emoji: Google Noto Emoji (CC BY 4.0)")
-    out = Fm.F.final / "credits.txt"
+    out = Fm.F.final / (f"reel_{Fm.reel}_credits.txt" if Fm.reel else "credits.txt")   # a Reel shares the film's final folder
     if lines:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text("\n\n".join(lines) + "\n")

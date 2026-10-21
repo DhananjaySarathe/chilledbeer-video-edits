@@ -81,7 +81,7 @@ render at a time on this Mac.
   - the words as shown: RESPELL placed on its own sound (kit/cut/respell.py, never an even spread), then TEXT, then SPELL;
   - captions.srt (a sentence end, 42 characters, a 0.6 s pause or 3.2 s: CAPTIONS).
 - **mix** (mix.py): MUSIC beds for kit/audio/mix.py. a / b / at can be seconds, `w<id>`, `tag:<tag>`, `end` or
-  `end-<s>`. The music sits ~12 dB under the voice, and the page's cues and quiet moments come from `cues`. Read its
+  `end-<s>`. The music sits ~18 dB under the voice on a film (calm beds, no drops: OWNER_DEFAULTS §4) and ~12 dB on a Reel, and the page's cues and quiet moments come from `cues`. Read its
   WARNING and dropout lines.
   - **The music map** (2026-10-20): kit/music/beats.json (kit/audio/beats.py) holds every track's beats, downbeats
     and section starts with how much each one rises or falls. With it, a bed's `start` snaps to the nearest downbeat

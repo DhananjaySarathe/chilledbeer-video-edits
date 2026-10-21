@@ -32,7 +32,7 @@ turn. There is one dark or solid anchor card per scene.
 His real room is always in a circle or a rounded card with a glow ring and a pastel block offset behind it. The shape
 morphs between shots while the camera whips, pushes or pulls out between stations. The real evidence (their page,
 their logos, dated facts) is shown big. There is one hero moment of giant condensed type with a strike, and a chart
-that draws as he talks and lands on his last word. Sound: one calm bed about 12 dB under him, a whoosh under each
+that draws as he talks and lands on his last word. Sound: one calm bed (lo-fi, chill or soft piano; no EDM or rock) about 18 dB under him on long-form (12 on Reels), a whoosh under each
 camera move, a pop on the landings, and the bed dips for the hero line.
 
 ## 2. The rules (hard)

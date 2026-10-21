@@ -7,7 +7,7 @@ description: Edit talking-head footage into posting-quality video, either a 9:16
 
 - **`kit/refs/OWNER_DEFAULTS.md`, before anything else.** It holds the owner's standing taste, so he never has to say
   it again: a hook of 10 s or less, fast, zooms and transitions, animations that explain, the whole kit, him never cut
-  out, music ~12 dB under, whole sentences, standalone Reels with no end screen. A brief can be stricter, never plainer.
+  out, music ~12 dB under on Reels and a calm bed ~18 dB under on long-form (no EDM/rock, no drops), whole sentences, standalone Reels with no end screen. A brief can be stricter, never plainer.
 - **The planning gate, every edit (long-form and Reels), before the template is written** (OWNER_DEFAULTS §8):
   1. Write `kit/refs/SCENES.md` → `visual_plan.json` (one passage per idea: type, technique from `kit/hf/registry.json`,
      the box beat).
@@ -26,9 +26,10 @@ description: Edit talking-head footage into posting-quality video, either a 9:16
   its own single take stays on `kit/reel`.
 - **Version 10 tools (2026-10-20), plan with them every edit** (kit/hf/README "Catalog pieces", "Motion additions",
   "Backgrounds, emoji and icons"; kit/film/README "mix"):
-  - **Music on the story:** set `"music": "drop" | "stop" | "riser" | "turn"` on 2-4 passages; in film.py MUSIC use
-    `drop="auto", at="w<id>"` (the track's biggest rise lands on that word, from kit/music/beats.json) instead of
-    measuring drops; every bed snaps to a downbeat; `end_on="track_end"` ends a film on the track's own ending.
+  - **Music on the story:** set `"music": "drop" | "stop" | "riser" | "turn"` on 2-4 passages; on a Reel, in film.py
+    MUSIC use `drop="auto", at="w<id>"` (the track's biggest rise lands on that word, from kit/music/beats.json) instead
+    of measuring drops. On long-form only "stop" and "turn" (a calm bed ~18 dB under, no drops or risers:
+    OWNER_DEFAULTS §4, 2026-10-21); every bed snaps to a downbeat; `end_on="track_end"` ends a film on the track's own ending.
     qa.py reports mid-bar entries and music turns with nothing on screen. A new track: `kit/audio/beats.py --all`.
   - **Arcs:** name each feature/demo/payoff passage's blueprint (kit/refs/SCENES.md §8: prompt-type-submit-generate,
     agent-progress-theater, cursor-ui-demo, dataviz-countup, titlecard-reveal for the breather...).

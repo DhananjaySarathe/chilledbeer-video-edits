@@ -139,8 +139,9 @@
   };
 
   // ---------------------------------------------------------------- before / after: two aligned panels, row by row
-  // o = { x, y, w, rowH, left: {title, tone: "bad"|"mute", rows: [text]}, right: {title, tone: "ok", rows: [text]},
-  //       t, stagger, verdict: {side: "right", t} }   rows align across the two sides (row k left vs row k right)
+  // o = { x, y, w, rowH, rowSize, left: {title, tone: "bad"|"mute", rows: [text], at: [t per row]}, right: {...},
+  //       t, stagger, verdict: {side: "right", t} }   rows align across the two sides (row k left vs row k right); a
+  //       side's own `at` lands each row on its spoken word
   HF.compare = (K, parent, o) => {
     const x = o.x || 160, y = o.y || 220, w = o.w || 1600, gap = 40, cw = (w - gap) / 2, rowH = o.rowH || 92;
     const n = Math.max(o.left.rows.length, o.right.rows.length), head = 110, h = head + n * rowH + 30;
@@ -152,12 +153,12 @@
         `<span class="hf-serif" style="font-size:56px;color:${key === "left" ? C.ink2 : C.ink}">${HF.esc(s.title)}</span>` +
         (ic ? `<span class="mk" style="width:58px;height:58px;border-radius:50%;background:${tint};display:inline-flex;align-items:center;justify-content:center;opacity:0">${HF.icon(ic, 30, col, 2.8)}</span>` : "") + `</div>`;
       const rows = s.rows.map((r, k) => K.el(cd, `left:0;top:${head + 16 + k * rowH}px;width:${cw}px;height:${rowH - 12}px;display:flex;align-items:center;gap:18px;padding:0 36px;opacity:0`,
-        `<span style="width:10px;height:10px;border-radius:50%;background:${col};flex:none"></span><span style="font:600 30px/1.25 ${HF.F.body};color:${C.ink}">${HF.esc(r)}</span>`));
-      return { cd, rows, key };
+        `<span style="width:10px;height:10px;border-radius:50%;background:${col};flex:none"></span><span style="font:600 ${o.rowSize || 30}px/1.25 ${HF.F.body};color:${C.ink}">${HF.esc(r)}</span>`));
+      return { cd, rows, key, at: s.at };
     });
     const t = o.t;
     sides.forEach((s, i) => K.enter(s.cd, t + i * 0.12, { y: 30 }));
-    for (let k = 0; k < n; k++) sides.forEach((s, i) => { if (s.rows[k]) K.enter(s.rows[k], (o.rowsAt && o.rowsAt[k] != null ? o.rowsAt[k] : t + 0.5 + k * (o.stagger || 0.45)) + i * 0.1, { x: 20, y: 0 }, 0.45); });
+    for (let k = 0; k < n; k++) sides.forEach((s, i) => { if (s.rows[k]) K.enter(s.rows[k], s.at && s.at[k] != null ? s.at[k] : (o.rowsAt && o.rowsAt[k] != null ? o.rowsAt[k] : t + 0.5 + k * (o.stagger || 0.45)) + i * 0.1, { x: 20, y: 0 }, 0.45); });
     if (o.verdict) {
       const win = sides.find((s) => s.key === o.verdict.side), lose = sides.find((s) => s.key !== o.verdict.side);
       sides.forEach((s) => { const m = s.cd.querySelector(".mk"); if (m) K.tl.to(m, { opacity: 1, duration: 0.25 }, K.Q(o.verdict.t)); });

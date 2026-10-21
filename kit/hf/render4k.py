@@ -127,6 +127,9 @@ def main():
         return
     hf, temp, raw = where(args[0])
     html = (hf / "index.html").read_text()
+    if 'class="hf-mount"' in html:      # 2026-10-21: a chunk would need each piece's data-start shifted and its source linked
+        raise SystemExit("render4k: the page has HyperFrames catalog pieces (film.py MOUNTS); chunks can't place them yet. "
+                         "Build the piece natively in the template (films/oss-editor's prompt notes) or render without chunks.")
     total = float(re.search(r'data-composition-id="[^"]+"[^>]*?data-duration="([0-9.]+)"', html).group(1))
     nfr = int(round(total * FPS))
     per = int(round(CHUNK * FPS))

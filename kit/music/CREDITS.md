@@ -2,6 +2,38 @@
 
 Paste the matching block into the video description when the track is used. Tracks marked "none required" need no credit.
 
+## calm — Mixkit · Dreamy Jazz
+`music/calm/calm__mixkit__dreamy-jazz.mp3`  
+Licence: Mixkit Stock Music Free License — no credit required
+
+```
+none required
+```
+
+## calm — Mixkit · Piano Reflections
+`music/calm/calm__mixkit__piano-reflections.mp3`  
+Licence: Mixkit Stock Music Free License — no credit required
+
+```
+none required
+```
+
+## calm — Mixkit · Relaxation 04
+`music/calm/calm__mixkit__relaxation-04.mp3`  
+Licence: Mixkit Stock Music Free License — no credit required
+
+```
+none required
+```
+
+## calm — Mixkit · Tides Turning
+`music/calm/calm__mixkit__tides-turning.mp3`  
+Licence: Mixkit Stock Music Free License — no credit required
+
+```
+none required
+```
+
 ## chill — Beave · Talk
 `music/chill/chill__beave__talk.mp3`  
 Licence: NCS (NoCopyrightSounds) usage policy — free for creators with credit

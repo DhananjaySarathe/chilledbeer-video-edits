@@ -331,7 +331,7 @@ const probe = (t, FW, FH, minText) => {
     }
     for (const e of L.querySelectorAll("div,svg,img,video,canvas")) {              // something new: blocks, graphics, media, type
       if (e.closest(".cap,[data-decor]") || !shown(e) || alpha(e) < 0.3) continue;
-      const big = e.classList.contains("card") || e.classList.contains("chip") || e.classList.contains("strike") || e.tagName !== "DIV";
+      const big = ["card", "chip", "cv-card", "cv-chip", "strike"].some((k) => e.classList.contains(k)) || e.tagName !== "DIV";   // cv-: the canvas's own
       if (!big && !e.classList.contains("sv")) { const r = e.getBoundingClientRect(); if (r.width * r.height < 40000) continue; }
       if (!inked(e)) continue;
       const r = clipTo(e, e.getBoundingClientRect());

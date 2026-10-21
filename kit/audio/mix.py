@@ -8,7 +8,7 @@ Generalised from films/ai-workflows/audio.py (2026-10-10). A film's audio.py onl
     mix(F.work / "cut", ED, beds, total=TOTAL)          # reads vo.wav + cues.json there, writes mix.wav
 
 Rules it enforces (each one a finding on a real film):
-  - every bed is set relative to the voice: `under` dB under it while he talks (the owner's rule: about -12),
+  - every bed is set relative to the voice: `under` dB under it while he talks (the owner's rule: about -12 on Reels, -18 with a calm bed on long-form films),
     `gap` dB in the pauses; a bed's level comes from its own body loudness, not its file gain;
   - beds crossfade (`xfade` s, default 0.2) where one ends and the next begins: no hole between chapters;
   - scan(): a bed's used range is checked for its own silent gaps (a track's breakdown fell under a line and the mix

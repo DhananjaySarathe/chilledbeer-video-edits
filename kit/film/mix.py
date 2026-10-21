@@ -1,5 +1,5 @@
 """The mix: vo.wav + the MUSIC beds + the page's cues (work/cues.json, cues.quiet.json) -> work/mix.wav, mastered to
--14 LUFS / -1.5 dBTP by kit/audio/mix.py (music ~12 dB under the voice while he talks, lifted in pauses, out in quiet
+-14 LUFS / -1.5 dBTP by kit/audio/mix.py (music ~18 dB under the voice on a film, ~12 on a Reel, while he talks, lifted in pauses, out in quiet
 moments; small cues thinned; every sound's attack or peak on its cue).
 
 A MUSIC bed is a dict (as kit/reel's): file (under kit/music), a, b, and where the track starts:
@@ -166,7 +166,7 @@ def beds(Fm, edl, planned=None):
     for m, a, b, start, how, e in planned or plan(Fm, edl):
         # a placed drop's own break (a riser, half a second of nothing, then the hit) is meant: up to 2.5 s before it
         drop_t = start + (when(edl, m["at"]) - a) if "drop" in m else None
-        out.append(Bed(MUSIC_DIR / m["file"], a, b, start, m.get("gap", -5.0), m.get("under", -12.0),
+        out.append(Bed(MUSIC_DIR / m["file"], a, b, start, m.get("gap", -5.0), m.get("under", -12.0 if Fm.reel else -18.0),   # OWNER_DEFAULTS §4
                        m.get("fade_in", 0.3), m.get("fade_out", 0.3), even=m.get("even", 0.0), end_fade=m.get("end_fade"),
                        allow_silence=((drop_t - 2.5, drop_t + 0.05),) if drop_t is not None else ()))
     return out
@@ -175,7 +175,7 @@ def beds(Fm, edl, planned=None):
 def run(Fm):
     edl = Fm.edl()
     if not Fm.MUSIC:
-        print("NOTE: no MUSIC beds (the owner's default is a bed ~12 dB under the voice): voice and cues only")
+        print("NOTE: no MUSIC beds (the owner's default: a calm bed ~18 dB under the voice on a film, ~12 on a Reel): voice and cues only")
     planned = plan(Fm, edl)
     for m, a, b, start, how, e in planned:
         print(f"music {m['file'].split('/')[-1]} {a:.2f}-{b:.2f} s: {how}")
